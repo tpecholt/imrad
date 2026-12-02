@@ -76,6 +76,7 @@ void BindingDlg::Draw()
         ImGui::PopStyleColor();
         /// @end Text
 
+        auto ps = PrepareString(expr, false);
         /// @begin Input
         ImGui::PushFont(font, (0));
         ImGui::SetNextItemWidth(-1);
@@ -93,6 +94,8 @@ void BindingDlg::Draw()
             ImGui::SetKeyboardFocusHere(-1);
         }
         /// @end Input
+
+        DrawTextArgs(ps);
 
         /// @begin Text
         hb3.BeginLayout();
@@ -214,6 +217,15 @@ void BindingDlg::Draw()
     }
     ImGui::PopStyleVar(2);
     /// @end TopWindow
+}
+
+void BindingDlg::DrawTextArgs(const PreparedString& ps)
+{
+    if (ps.error)
+        return;
+    UIContext ctx;
+    ctx.colors[UIContext::Color::DrawArgs] = 0xff6060ff;
+    ::DrawTextArgs(ps, ctx, ImGui::GetStyle().FramePadding, ImGui::GetItemRectSize());
 }
 
 void BindingDlg::Refresh()

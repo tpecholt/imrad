@@ -45,6 +45,8 @@ private:
     ImRad::HBox hb3;
     ImRad::HBox hb5;
     /// @end impl
+
+    void DrawTextArgs(const PreparedString& ps);
 };
 
 extern BindingDlg bindingDlg;

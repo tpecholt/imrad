@@ -2159,18 +2159,18 @@ void Widget::Import(cpp::stmt_iterator& sit, UIContext& ctx)
             screenPosIt = sit;
         }
         else if (sit->kind == cpp::CallExpr &&
-            (!sit->callee.compare(0, ctx.codeGen->HBOX_NAME.size(), ctx.codeGen->HBOX_NAME) ||
-             !sit->callee.compare(0, ctx.codeGen->VBOX_NAME.size(), ctx.codeGen->VBOX_NAME)) &&
-            sit->callee.find(".BeginLayout") != std::string::npos)
+            /* compat: variable names changed
+            (starts_with(sit->callee, ctx.codeGen->HBOX_NAME) ||
+             starts_with(sit->callee, ctx.codeGen->VBOX_NAME)) &&*/
+            ends_with(sit->callee, ".BeginLayout"))
         {
             //just ignore
         }
         else if (sit->kind == cpp::CallExpr &&
-            !sit->callee.compare(0, ctx.codeGen->VBOX_NAME.size(), ctx.codeGen->VBOX_NAME) &&
-            (sit->callee.find(".AddSize") != std::string::npos ||
-             sit->callee.find(".UpdateSize") != std::string::npos))
+            (starts_with(sit->callee, ctx.codeGen->VBOX_NAME) || /*compat*/ starts_with(sit->callee, "vb")) &&
+            (ends_with(sit->callee, ".AddSize") || ends_with(sit->callee, ".UpdateSize")))
         {
-            if (sit->callee.find(".AddSize") != std::string::npos && sit->params.size())
+            if (ends_with(sit->callee, ".AddSize") && sit->params.size())
                 spacing.set_from_arg(sit->params[0]);
 
             if (sit->params.size() >= 2)
@@ -2194,8 +2194,8 @@ void Widget::Import(cpp::stmt_iterator& sit, UIContext& ctx)
             }
         }
         else if (sit->kind == cpp::CallExpr &&
-            !sit->callee.compare(0, ctx.codeGen->HBOX_NAME.size(), ctx.codeGen->HBOX_NAME) &&
-            sit->callee.find(".AddSize") != std::string::npos)
+            (starts_with(sit->callee, ctx.codeGen->HBOX_NAME) || /*compat*/ starts_with(sit->callee, "hb")) &&
+            ends_with(sit->callee, ".AddSize"))
         {
             if (sit->params.size() && sameLine)
                 spacing.set_from_arg(sit->params[0]);
@@ -5322,7 +5322,7 @@ void Input::DoExport(std::ostream& os, UIContext& ctx)
             << size_y.to_arg(ctx.unit, ctx.stretchSizeExpr[1]) << " }, "
             << flags.to_arg();
         if (!onCallback.empty())
-            os << ", IMRAD_INPUTTEXT_EVENT(" << ctx.codeGen->GetName() << ", " << onCallback.to_arg() << ")";
+            os << ", IMRAD_INPUTTEXT_EVENT(" << ctx.codeGen->GetName() << ", " << onCallback.display_string() << ")";
         os << ")";
         flags |= ImGuiInputTextFlags_Multiline;
     }
@@ -5334,7 +5334,7 @@ void Input::DoExport(std::ostream& os, UIContext& ctx)
             os << "ImGui::InputText(" << id << ", ";
         os << "&" << value.to_arg() << ", " << flags.to_arg();
         if (!onCallback.empty())
-            os << ", IMRAD_INPUTTEXT_EVENT(" << ctx.codeGen->GetName() << ", " << onCallback.to_arg() << ")";
+            os << ", IMRAD_INPUTTEXT_EVENT(" << ctx.codeGen->GetName() << ", " << onCallback.display_string() << ")";
         os << ")";
     }
     else if (tid == "ImGuiTextFilter")
@@ -5348,7 +5348,7 @@ void Input::DoExport(std::ostream& os, UIContext& ctx)
             << "IM_ARRAYSIZE(" << value.to_arg() << ".InputBuf), "
             << flags.to_arg();
         if (!onCallback.empty())
-            os << ", IMRAD_INPUTTEXT_EVENT(" << ctx.codeGen->GetName() << ", " << onCallback.to_arg() << ")";
+            os << ", IMRAD_INPUTTEXT_EVENT(" << ctx.codeGen->GetName() << ", " << onCallback.display_string() << ")";
         os << ")";
     }
 

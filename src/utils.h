@@ -92,6 +92,16 @@ inline std::ostream& operator<< (std::ostream& os, std::string_view t)
     return os;
 }
 
+inline bool starts_with(std::string_view str, std::string_view s)
+{
+    return !str.compare(0, s.size(), s);
+}
+
+inline bool ends_with(std::string_view str, std::string_view s)
+{
+    return str.size() >= s.size() && !str.compare(str.size() - s.size(), s.size(), s);
+}
+
 //----------------------------------------------------------------------
 
 template <class T>

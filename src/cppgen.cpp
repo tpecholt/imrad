@@ -337,7 +337,7 @@ CppGen::ExportH(
                 if (found)
                     out << "\n";
 
-                //write events
+                //write events - moved to impl
                 /*found = false;
                 std::string ret, arg;
                 for (const auto& var : m_fields[""])
@@ -399,7 +399,7 @@ CppGen::ExportH(
                 std::string ret, arg;
                 for (const auto& var : m_fields[""])
                 {
-                    if ((var.flags & Var::UserCode) || !(var.flags & Var::Impl))
+                    if ((var.flags & Var::UserCode) /*compat: all events were moved to impl: || !(var.flags & Var::Impl)*/)
                         continue;
                     if (!IsFunType(var.type, ret, arg) ||
                         stx::count(SPEC_FUN, var.name))
