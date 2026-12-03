@@ -1279,10 +1279,11 @@ inline bool InputEvent(const std::string& name, event<FuncSig>* val, int flags, 
     ImGui::PopFont();
     if (ImRad::IsItemDoubleClicked() && val->empty())
     {
+        newFieldPopup.mode = NewFieldPopup::NewEvent;
+        newFieldPopup.varPublic = false;
         newFieldPopup.varType = type;
         newFieldPopup.varName = name;
         newFieldPopup.codeGen = ctx.codeGen;
-        newFieldPopup.mode = NewFieldPopup::NewEvent;
         newFieldPopup.OpenPopup([&ctx, val] {
             ctx.setProp = val;
             ctx.setPropValue = newFieldPopup.varName;
@@ -1306,10 +1307,11 @@ inline bool InputEvent(const std::string& name, event<FuncSig>* val, int flags, 
             ImGui::PushStyleColor(ImGuiCol_Text, NEW_COLOR);
             if (ImGui::Selectable("New Method..."))
             {
+                newFieldPopup.mode = NewFieldPopup::NewEvent;
+                newFieldPopup.varPublic = false;
                 newFieldPopup.varType = type;
                 newFieldPopup.varName = name;
                 newFieldPopup.codeGen = ctx.codeGen;
-                newFieldPopup.mode = NewFieldPopup::NewEvent;
                 newFieldPopup.OpenPopup([&ctx, val] {
                     ctx.setProp = val;
                     ctx.setPropValue = newFieldPopup.varName;

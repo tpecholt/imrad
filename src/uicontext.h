@@ -41,6 +41,7 @@ struct UIContext
     bool* modified = nullptr;
     std::vector<UINode*> allRoots;
     bool showUntranslated = false;
+    bool exportPreview = false;
 
     //snap result
     UINode* snapParent = nullptr;

@@ -3147,23 +3147,33 @@ ImDrawList* Spacer::DoDraw(UIContext& ctx)
     {
         ImVec2 p = ImGui::GetItemRectMin();
         ImVec2 r = ImGui::GetItemRectSize();
+        ImVec2 rx{ r.x, 0 };
+        ImVec2 ry{ 0, r.y };
         auto* dl = ImGui::GetWindowDrawList();
-        ImU32 clr = 0x007f7f7f; //reduces contrast
-        clr |= int(0x5f * ImGui::GetStyle().Alpha) << 24;
-        //dl->AddRect(p, p + size, clr);
+        ImU32 clr = 0x007f7f7f; //grey color
+        clr |= int(0xc0 * ImGui::GetStyle().Alpha) << 24;
 
-        const float th = 2;
+        const float th = 1.5f;
         const float dp = ImRad::GetUserData().dpiScale;
-        ImVec2 xuv{ std::round(r.x / (5 * dp)), 0 };
-        ImVec2 yuv{ 0, std::round(r.y / (5 * dp)) };
+        float pat = std::round(3 * dp);
+        auto roundToOdd = [](float x) { return std::floor(x / 2) * 2 + 1; };
+        float patx = r.x / roundToOdd(r.x / pat);
+        float paty = r.y / roundToOdd(r.y / pat);
 
+        AddDashedLine(dl, p, p + rx, clr, th, patx, patx);
+        AddDashedLine(dl, p + ry, p + r, clr, th, patx, patx);
+        AddDashedLine(dl, p, p + ry, clr, th, paty, paty);
+        AddDashedLine(dl, p + rx, p + r, clr, th, paty, paty);
+        /*
+        ImVec2 xuv{ std::round(r.x / (6 *dp)), 0 };
+        ImVec2 yuv{ 0, std::round(r.y / (6 *dp)) };
         dl->PushTextureID(ctx.dashTexId);
         dl->PrimReserve(4*6, 4*4);
         dl->PrimRectUV(p, { p.x + r.x, p.y + th }, { 0, 0 }, xuv, clr);
         dl->PrimRectUV({ p.x, p.y + r.y - th }, p + r, { 0, 0 }, xuv, clr);
         dl->PrimRectUV(p, { p.x + th, p.y + r.y }, { 0, 0 }, yuv, clr);
         dl->PrimRectUV({ p.x + r.x - th, p.y }, p + r, { 0, 0 }, yuv, clr);
-        dl->PopTextureID();
+        dl->PopTextureID();*/
     }
 
     return ImGui::GetWindowDrawList();

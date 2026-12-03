@@ -270,3 +270,22 @@ bool path_cmp(const std::string& a, const std::string& b)
     }
     return b.size() > a.size();
 }
+
+void AddDashedLine(ImDrawList* draw_list, const ImVec2& p1, const ImVec2& p2, ImU32 col, float thickness, float dash_len, float gap_len)
+{
+    ImVec2 diff = ImVec2(p2.x - p1.x, p2.y - p1.y);
+    float total_len = std::sqrt(diff.x * diff.x + diff.y * diff.y);
+    if (total_len <= 0.001f)
+        return;
+
+    ImVec2 dir = ImVec2(diff.x / total_len, diff.y / total_len);
+    float step = dash_len + gap_len;
+
+    for (float dist = 0.0f; dist < total_len; dist += step)
+    {
+        float end_dist = (dist + dash_len < total_len) ? (dist + dash_len) : total_len;
+        ImVec2 start = ImVec2(p1.x + dir.x * dist, p1.y + dir.y * dist);
+        ImVec2 end = ImVec2(p1.x + dir.x * end_dist, p1.y + dir.y * end_dist);
+        draw_list->AddLine(start, end, col, thickness);
+    }
+}

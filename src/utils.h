@@ -130,3 +130,5 @@ fs::path u8path(std::string_view s);
 std::string u8string(const fs::path& p);
 std::string generic_u8string(const fs::path& p);
 bool path_cmp(const std::string& a, const std::string& b);
+
+void AddDashedLine(ImDrawList* draw_list, const ImVec2& p1, const ImVec2& p2, ImU32 col, float thickness = 1.0f, float dash_len = 8.0f, float gap_len = 4.0f);

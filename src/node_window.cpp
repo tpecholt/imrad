@@ -880,7 +880,8 @@ void TopWindow::Export(std::ostream& os, UIContext& ctx)
     if (sc.invscroll)
         os << ctx.ind << "ImRad::PopInvisibleScrollbar();\n";
 
-    os << ctx.ind << "DrawPopups();\n";
+    if (!ctx.exportPreview)
+        os << ctx.ind << "DrawPopups();\n";
 
     ExportStyle(os, true, ctx);
 

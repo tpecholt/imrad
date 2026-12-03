@@ -714,6 +714,7 @@ void ShowCode()
     fout << "// NOTE: This is just a preview of the Draw() method. To see the complete code\n"
          << "// including class definition and event handlers inspect generated .h/cpp files\n\n";
     ctx.ind = "";
+    ctx.exportPreview = true;
     const auto& file = fileTabs[activeTab];
     auto* root = file.configs[file.activeConfig].rootNode.get();
     root->Export(fout, ctx);
@@ -1329,17 +1330,25 @@ void DockspaceUI()
         };
         float lh = 2 * ImGui::GetTextLineHeight();
         float w1 = 1.2f * ImGui::CalcTextSize(help[0].first.c_str()).x;
+        float x = 0.4f * viewport->WorkSize.x;
+        float y = (viewport->WorkSize.y - (std::size(help)) * lh) / 2;
+        ImVec4 clr = ImGui::GetStyleColorVec4(ImGuiCol_Text);
+        ImGui::SetCursorScreenPos({ x, y });
+        ImGui::PushFont(nullptr, uiFontSize * 1.5f);
+        ImGui::Text("ImRAD");
+        y += lh * 1.2f;
+        ImGui::PopFont();
         for (size_t i = 0; i < std::size(help); ++i)
         {
-            ImGui::SetCursorScreenPos({
-                0.4f * viewport->WorkSize.x,
-                (viewport->WorkSize.y - (std::size(help) - 1) * lh) / 2 + i * lh
-                });
-            ImVec4 clr = ImGui::GetStyleColorVec4(ImGuiCol_Text);
+            ImGui::SetCursorScreenPos({ x, y });
+            y += lh;
             clr.w = 0.75f;
             ImGui::PushStyleColor(ImGuiCol_Text, clr);
-            ImGui::Selectable(help[i].first.c_str(), false, 0, { w1, 0 });
+            float w = ImGui::CalcTextSize(help[i].first.c_str()).x;
+            ImGui::Selectable(help[i].first.c_str(), false, 0, { w, 0 });
             ImGui::PopStyleColor();
+            ImGui::SameLine();
+            ImGui::Dummy({ w1 - w , 1 });
             clr.w = 1.f;
             ImGui::PushStyleColor(ImGuiCol_Text, clr);
             for (size_t c = 0; c < help[i].second.size(); )
@@ -1468,7 +1477,7 @@ void ToolbarUI()
         cfgName = cfg.name;
         if (cfgName == "")
             cfgName = DEFAULT_CFG_NAME;
-        cfgHint = "style=\"" + cfg.styleName + "\" unit=" + cfg.unit + "";
+        cfgHint = "style: \"" + cfg.styleName + "\"\nunit: " + cfg.unit + "";
     }
     if (ImGui::BeginCombo("##configuration", cfgName.c_str()))
     {
@@ -1503,7 +1512,7 @@ void ToolbarUI()
     ImGui::SameLine(0, 2*ImGui::GetStyle().ItemSpacing.x);
     ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
 
-    ImGui::SameLine();
+    ImGui::SameLine(0, 2 * ImGui::GetStyle().ItemSpacing.x);
     if (ImGui::Button(ICON_FA_BOLT) || // ICON_FA_BOLT, ICON_FA_RIGHT_TO_BRACKET) ||
         ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_P, ImGuiInputFlags_RouteGlobal))
         ShowCode();
@@ -1535,6 +1544,7 @@ void ToolbarUI()
     ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
 
     ImGui::SameLine();
+    ImGui::SameLine(0, 2 * ImGui::GetStyle().ItemSpacing.x);
     bool showHelper = activeTab >= 0 &&
         ctx.selected.size() >= 1 &&
         (ctx.selected[0]->Behavior() & UINode::SnapSides);
