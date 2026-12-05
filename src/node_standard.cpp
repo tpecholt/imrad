@@ -1305,12 +1305,13 @@ void Widget::Draw(UIContext& ctx)
     ctx.parents.push_back(this);
     auto lastHovered = ctx.hovered;
     auto p1 = ImGui::GetCursorScreenPos();
-    auto accLabel = children.empty() ? GetAccLabel().display_string() : "";
+    bool isAccessible = ctx.root->accEnable &&
+        accRole != ACCESSKIT_ROLE_UNKNOWN && GetAccLabel().display_string() != "";
 
     if (!style_fontName.empty() || !style_fontSize.empty())
         ImGui::PushFont(style_fontName.eval(ctx), style_fontSize.eval(ctx));
     if (children.empty() && //containers should draw on their own
-        ((ctx.showUntranslated && !IsTranslated()) || (ctx.showUnaccessible && accLabel.empty())))
+        ((ctx.showUntranslated && !IsTranslated()) || (ctx.showUnaccessible && !isAccessible)))
         ImGui::PushStyleColor(ImGuiCol_Text, ctx.colors[UIContext::Color::DrawArgs]);
     else if (!style_text.empty())
         ImGui::PushStyleColor(ImGuiCol_Text, style_text.eval(ImGuiCol_Text, ctx));
@@ -1337,7 +1338,7 @@ void Widget::Draw(UIContext& ctx)
     CalcSizeEx(p1, ctx);
 
     if (children.empty() &&
-        ((ctx.showUntranslated && !IsTranslated()) || (ctx.showUnaccessible && accLabel.empty())))
+        ((ctx.showUntranslated && !IsTranslated()) || (ctx.showUnaccessible && !isAccessible)))
         ImGui::PopStyleColor();
     else if (!style_text.empty())
         ImGui::PopStyleColor();
@@ -1762,7 +1763,7 @@ void Widget::CalcSizeEx(ImVec2 p1, UIContext& ctx)
 property_base& Widget::GetAccLabel()
 {
     static direct_val<std::string> dummy("");
-    if (!accLabel.empty())
+    if (!(Behavior() & NoAccLabel) && !accLabel.empty())
         return accLabel;
     auto props = Properties();
     for (const auto& prop : props)
