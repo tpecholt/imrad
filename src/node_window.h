@@ -35,6 +35,9 @@ struct TopWindow : UINode
     direct_val<int> animOrder = 0;
     direct_val<bool> animAllowDragging = false;
     direct_val<bool> initialActivity = false;
+    direct_val<bool> accEnable = false;
+    bindable<std::string> accDescription;
+    direct_val<accesskit_role> accRole = ACCESSKIT_ROLE_UNKNOWN;
 
     event<> onBackButton;
     event<> onWindowAppearing;
@@ -46,10 +49,10 @@ struct TopWindow : UINode
     void Draw(UIContext& ctx);
     void DrawTools(UIContext& ctx) {}
     void TreeUI(UIContext& ctx);
-    bool EventUI(int, UIContext& ctx);
+    bool EventUI(PropCat, int, UIContext& ctx);
     auto Properties() ->std::vector<Prop>;
     auto Events() ->std::vector<Prop>;
-    bool PropertyUI(int i, UIContext& ctx);
+    bool PropertyUI(PropCat cat, int i, UIContext& ctx);
     void Export(std::ostream& os, UIContext& ctx);
     auto ExportStyle(std::ostream& os, bool body, UIContext& ctx) -> StyleCounters;
     void Import(cpp::stmt_iterator& sit, UIContext& ctx);
@@ -57,6 +60,7 @@ struct TopWindow : UINode
     int ColumnCount(UIContext& ctx) { return 0; }
     std::string GetTypeName() { return "Window"; }
     bool IsTranslated();
+    std::string GetAccLabel();
     bool HasVLayout();
     const TopWindow& Defaults() { static TopWindow node(UIContext::Defaults()); return node; }
 };

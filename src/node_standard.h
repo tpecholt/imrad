@@ -34,24 +34,35 @@ void TextFontInfo(const bindable<font_name_t>& fontName, const bindable<float>& 
 
 struct Widget;
 
+enum class PropCat
+{
+    Accessibility, Appearance, Behavior, Bindings, Common, Layout,
+    Window, Item, ItemEx, DragDrop
+};
+
 struct UINode
 {
     struct Prop {
         std::string_view name;
         property_base* property;
-        bool kbdInput = false; //this property accepts keyboard input by default
+        PropCat category;
+        int index = -1;
     };
     enum SnapOptions {
         SnapSides = 0x1,
         SnapInterior = 0x2,
         SnapItemInterior = 0x4,
         SnapGrandparentClip = 0x8,
-        NoContextMenu = 0x100,
-        NoOverlayPos = 0x200,
-        HasSizeX = 0x400,
-        HasSizeY = 0x800,
-        SizerOwner = 0x1000,
-        CustomSizerAdd = 0x2000,
+        NoAccessibility = 0x100,
+        NoAccLabel = 0x200,
+        NoAccRole = 0x400,
+        NoCommon = 0x800,
+        NoContextMenu = 0x1000,
+        NoOverlayPos = 0x2000,
+        HasSizeX = 0x4000,
+        HasSizeY = 0x8000,
+        SizerOwner = 0x10000,
+        CustomSizerAdd = 0x20000,
     };
 
     UINode() {}
@@ -62,8 +73,8 @@ struct UINode
     virtual void TreeUI(UIContext& ctx) = 0;
     virtual auto Properties()->std::vector<Prop> = 0;
     virtual auto Events()->std::vector<Prop> = 0;
-    virtual bool PropertyUI(int, UIContext& ctx) = 0;
-    virtual bool EventUI(int, UIContext& ctx) = 0;
+    virtual bool PropertyUI(PropCat cat, int i, UIContext& ctx) = 0;
+    virtual bool EventUI(PropCat cat, int i, UIContext& ctx) = 0;
     virtual void Export(std::ostream&, UIContext& ctx) = 0;
     virtual void Import(cpp::stmt_iterator& sit, UIContext& ctx) = 0;
     virtual int Behavior() = 0;
@@ -82,6 +93,7 @@ struct UINode
     virtual auto GetTypeName()->std::string;
     auto GetLayoutPrefix(UIContext& ctx)->std::string;
     void PushError(UIContext& ctx, const std::string& err, int line = -1);
+    static void InsertProps(std::vector<UINode::Prop>& props, PropCat cat, std::initializer_list<std::pair<const char*, property_base*>> data);
 
     struct child_iterator;
 
@@ -160,6 +172,9 @@ struct Widget : UINode
     direct_val<int> indent = 0;
     direct_val<int> spacing = 0;
     direct_val<bool> allowOverlap = false;
+    bindable<std::string> accLabel;
+    bindable<std::string> accDescription;
+    direct_val<accesskit_role> accRole = ACCESSKIT_ROLE_UNKNOWN;
 
     //not shown by default
     data_loop itemCount;
@@ -204,9 +219,9 @@ struct Widget : UINode
     void Import(cpp::stmt_iterator& sit, UIContext& ctx);
     auto Properties() -> std::vector<Prop>;
     auto Events() -> std::vector<Prop>;
-    bool PropertyUI(int i, UIContext& ctx);
+    bool PropertyUI(PropCat cat, int i, UIContext& ctx);
     void TreeUI(UIContext& ctx);
-    bool EventUI(int, UIContext& ctx);
+    bool EventUI(PropCat, int, UIContext& ctx);
     int Behavior();
     int ColumnCount(UIContext& ctx) { return 0; }
     const Widget& Defaults() = 0;
@@ -221,6 +236,7 @@ struct Widget : UINode
     virtual void CalcSizeEx(ImVec2 p1, UIContext& ctx);
     virtual const char* GetIcon() { return ""; }
     virtual bool IsTranslated() { return false; }
+    virtual property_base& GetAccLabel();
 };
 
 struct Spacer : Widget
@@ -228,11 +244,9 @@ struct Spacer : Widget
     Spacer(UIContext&);
     auto Clone(UIContext& ctx)->std::unique_ptr<Widget>;
     ImDrawList* DoDraw(UIContext& ctx);
-    auto Properties()->std::vector<Prop>;
-    bool PropertyUI(int, UIContext& ctx);
     void DoExport(std::ostream&, UIContext& ctx);
     void DoImport(const cpp::stmt_iterator& sit, UIContext& ctx);
-    int Behavior() { return Widget::Behavior() | HasSizeX | HasSizeY; }
+    int Behavior() { return Widget::Behavior() | HasSizeX | HasSizeY | NoAccessibility; }
     bool IsTranslated() { return true; }
     const char* GetIcon() { return ICON_FA_LEFT_RIGHT; }
     const Spacer& Defaults() { static Spacer var(UIContext::Defaults()); return var; }
@@ -247,10 +261,11 @@ struct Separator : Widget
 
     Separator(UIContext&);
     auto Clone(UIContext& ctx)->std::unique_ptr<Widget>;
+    int Behavior() { return Widget::Behavior() | NoAccessibility; }
     ImDrawList* DoDraw(UIContext& ctx);
     void CalcSizeEx(ImVec2 p1, UIContext& ctx);
     auto Properties()->std::vector<Prop>;
-    bool PropertyUI(int, UIContext& ctx);
+    bool PropertyUI(PropCat, int, UIContext& ctx);
     void DoExport(std::ostream&, UIContext& ctx);
     void DoImport(const cpp::stmt_iterator& sit, UIContext& ctx);
     bool IsTranslated() { return label.has_tr() || label.has_single_variable(); }
@@ -271,9 +286,9 @@ struct Text : Widget
     auto Clone(UIContext& ctx)->std::unique_ptr<Widget>;
     ImDrawList* DoDraw(UIContext& ctx);
     auto Properties() ->std::vector<Prop>;
-    bool PropertyUI(int i, UIContext& ctx);
+    bool PropertyUI(PropCat cat, int i, UIContext& ctx);
     auto Events()->std::vector<Prop>;
-    bool EventUI(int, UIContext& ctx);
+    bool EventUI(PropCat, int, UIContext& ctx);
     void DoExport(std::ostream& os, UIContext& ctx);
     void DoImport(const cpp::stmt_iterator& sit, UIContext& ctx);
     int Behavior();
@@ -301,13 +316,13 @@ struct Selectable : Widget
     auto Clone(UIContext& ctx)->std::unique_ptr<Widget>;
     ImDrawList* DoDraw(UIContext& ctx);
     auto Properties() ->std::vector<Prop>;
-    bool PropertyUI(int i, UIContext& ctx);
+    bool PropertyUI(PropCat cat, int i, UIContext& ctx);
     auto Events()->std::vector<Prop>;
-    bool EventUI(int, UIContext& ctx);
+    bool EventUI(PropCat cat, int, UIContext& ctx);
     void DoExport(std::ostream& os, UIContext& ctx);
     void DoImport(const cpp::stmt_iterator& sit, UIContext& ctx);
     void CalcSizeEx(ImVec2 p1, UIContext& ctx);
-    int Behavior() { return Widget::Behavior() | HasSizeX | HasSizeY | SnapItemInterior; }
+    int Behavior() { return Widget::Behavior() | HasSizeX | HasSizeY | SnapItemInterior | NoAccLabel; }
     bool IsTranslated() { return label.has_tr() || label.has_single_variable() || label.empty(); }
     const char* GetIcon() { return ICON_FA_AUDIO_DESCRIPTION; }
     const Selectable& Defaults() { static Selectable var(UIContext::Defaults()); return var; }
@@ -328,9 +343,9 @@ struct Button : Widget
     auto Clone(UIContext& ctx)->std::unique_ptr<Widget>;
     ImDrawList* DoDraw(UIContext& ctx);
     auto Properties() ->std::vector<Prop>;
-    bool PropertyUI(int i, UIContext& ctx);
+    bool PropertyUI(PropCat cat, int i, UIContext& ctx);
     auto Events() ->std::vector<Prop>;
-    bool EventUI(int, UIContext& ctx);
+    bool EventUI(PropCat cat, int, UIContext& ctx);
     void DoExport(std::ostream& os, UIContext& ctx);
     void DoImport(const cpp::stmt_iterator& sit, UIContext& ctx);
     int Behavior();
@@ -348,11 +363,12 @@ struct CheckBox : Widget
 
     CheckBox(UIContext& ctx);
     auto Clone(UIContext& ctx)->std::unique_ptr<Widget>;
+    int Behavior() { return Widget::Behavior() | NoAccLabel; }
     ImDrawList* DoDraw(UIContext& ctx);
     auto Properties() ->std::vector<Prop>;
-    bool PropertyUI(int i, UIContext& ctx);
+    bool PropertyUI(PropCat cat, int i, UIContext& ctx);
     auto Events()->std::vector<Prop>;
-    bool EventUI(int i, UIContext& ctx);
+    bool EventUI(PropCat cat, int i, UIContext& ctx);
     void DoExport(std::ostream& os, UIContext& ctx);
     void DoImport(const cpp::stmt_iterator& sit, UIContext& ctx);
     bool IsTranslated() { return label.has_tr() || label.has_single_variable(); }
@@ -370,11 +386,12 @@ struct RadioButton : Widget
 
     RadioButton(UIContext& ctx);
     auto Clone(UIContext& ctx)->std::unique_ptr<Widget>;
+    int Behavior() { return Widget::Behavior() | NoAccLabel; }
     ImDrawList* DoDraw(UIContext& ctx);
     auto Properties() ->std::vector<Prop>;
-    bool PropertyUI(int i, UIContext& ctx);
+    bool PropertyUI(PropCat cat, int i, UIContext& ctx);
     auto Events()->std::vector<Prop>;
-    bool EventUI(int i, UIContext& ctx);
+    bool EventUI(PropCat cat, int i, UIContext& ctx);
     void DoExport(std::ostream& os, UIContext& ctx);
     void DoImport(const cpp::stmt_iterator& sit, UIContext& ctx);
     bool IsTranslated() { return label.has_tr() || label.has_single_variable(); }
@@ -408,9 +425,9 @@ struct Input : Widget
     auto Clone(UIContext& ctx)->std::unique_ptr<Widget>;
     ImDrawList* DoDraw(UIContext& ctx);
     auto Properties() ->std::vector<Prop>;
-    bool PropertyUI(int i, UIContext& ctx);
+    bool PropertyUI(PropCat cat, int i, UIContext& ctx);
     auto Events()->std::vector<Prop>;
-    bool EventUI(int i, UIContext& ctx);
+    bool EventUI(PropCat cat, int i, UIContext& ctx);
     void DoExport(std::ostream& os, UIContext& ctx);
     void DoImport(const cpp::stmt_iterator& sit, UIContext& ctx);
     int Behavior();
@@ -432,9 +449,9 @@ struct Combo : Widget
     auto Clone(UIContext& ctx)->std::unique_ptr<Widget>;
     ImDrawList* DoDraw(UIContext& ctx);
     auto Properties() ->std::vector<Prop>;
-    bool PropertyUI(int i, UIContext& ctx);
+    bool PropertyUI(PropCat cat, int i, UIContext& ctx);
     auto Events()->std::vector<Prop>;
-    bool EventUI(int i, UIContext& ctx);
+    bool EventUI(PropCat cat, int i, UIContext& ctx);
     void DoExport(std::ostream& os, UIContext& ctx);
     void DoImport(const cpp::stmt_iterator& sit, UIContext& ctx);
     int Behavior() { return Widget::Behavior() | HasSizeX; }
@@ -458,9 +475,9 @@ struct Slider : Widget
     auto Clone(UIContext& ctx)->std::unique_ptr<Widget>;
     ImDrawList* DoDraw(UIContext& ctx);
     auto Properties()->std::vector<Prop>;
-    bool PropertyUI(int i, UIContext& ctx);
+    bool PropertyUI(PropCat cat, int i, UIContext& ctx);
     auto Events()->std::vector<Prop>;
-    bool EventUI(int i, UIContext& ctx);
+    bool EventUI(PropCat cat, int i, UIContext& ctx);
     void DoExport(std::ostream& os, UIContext& ctx);
     void DoImport(const cpp::stmt_iterator& sit, UIContext& ctx);
     int Behavior() { return Widget::Behavior() | HasSizeX; }
@@ -479,7 +496,7 @@ struct ProgressBar : Widget
     auto Clone(UIContext& ctx)->std::unique_ptr<Widget>;
     ImDrawList* DoDraw(UIContext& ctx);
     auto Properties()->std::vector<Prop>;
-    bool PropertyUI(int i, UIContext& ctx);
+    bool PropertyUI(PropCat cat, int i, UIContext& ctx);
     void DoExport(std::ostream& os, UIContext& ctx);
     void DoImport(const cpp::stmt_iterator& sit, UIContext& ctx);
     int Behavior() { return Widget::Behavior() | HasSizeX | HasSizeY; }
@@ -500,9 +517,9 @@ struct ColorEdit : Widget
     auto Clone(UIContext& ctx)->std::unique_ptr<Widget>;
     ImDrawList* DoDraw(UIContext& ctx);
     auto Properties()->std::vector<Prop>;
-    bool PropertyUI(int i, UIContext& ctx);
+    bool PropertyUI(PropCat cat, int i, UIContext& ctx);
     auto Events()->std::vector<Prop>;
-    bool EventUI(int i, UIContext& ctx);
+    bool EventUI(PropCat cat, int i, UIContext& ctx);
     void DoExport(std::ostream& os, UIContext& ctx);
     void DoImport(const cpp::stmt_iterator& sit, UIContext& ctx);
     int Behavior() { return Widget::Behavior() | HasSizeX; }
@@ -526,7 +543,7 @@ struct Image : Widget
     auto Clone(UIContext& ctx)->std::unique_ptr<Widget>;
     ImDrawList* DoDraw(UIContext& ctx);
     auto Properties()->std::vector<Prop>;
-    bool PropertyUI(int i, UIContext& ctx);
+    bool PropertyUI(PropCat cat, int i, UIContext& ctx);
     void DoExport(std::ostream& os, UIContext& ctx);
     void DoImport(const cpp::stmt_iterator& sit, UIContext& ctx);
     void RefreshTexture(UIContext& ctx);
@@ -547,9 +564,9 @@ struct CustomWidget : Widget
     auto Clone(UIContext& ctx)->std::unique_ptr<Widget>;
     ImDrawList* DoDraw(UIContext& ctx);
     auto Properties()->std::vector<Prop>;
-    bool PropertyUI(int i, UIContext& ctx);
+    bool PropertyUI(PropCat cat, int i, UIContext& ctx);
     auto Events()->std::vector<Prop>;
-    bool EventUI(int i, UIContext& ctx);
+    bool EventUI(PropCat cat, int i, UIContext& ctx);
     void DoExport(std::ostream& os, UIContext& ctx);
     void DoImport(const cpp::stmt_iterator& sit, UIContext& ctx);
     int Behavior() { return Widget::Behavior() | HasSizeX | HasSizeY; }

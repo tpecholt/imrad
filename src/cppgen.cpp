@@ -17,6 +17,8 @@ const std::string_view CppGen::FOR_VAR_NAME = "i";
 const std::string_view CppGen::CUR_ITEM_VAR_NAME = "_item";
 const std::string_view CppGen::HBOX_NAME = "_hb";
 const std::string_view CppGen::VBOX_NAME = "_vb";
+const std::string_view CppGen::ANIM_POS = "_animPos";
+const std::string_view CppGen::ACCESS_KIT = "_acc";
 
 bool IsFunType(std::string_view type, std::string& ret, std::string& arg)
 {
@@ -115,6 +117,7 @@ bool CppGen::ExportUpdate(
         return false;
     m_kind = configs[0].node->kind; //guaranteed to be same in all configs
     m_animate = false;
+    m_accessKit = false;
     ctx_importVersion = 0;
 
     //export node before ExportH
@@ -124,6 +127,8 @@ bool CppGen::ExportUpdate(
     {
         if (cfg.node->animation != TopWindow::NoAnimation)
             m_animate = true;
+        if (cfg.node->accEnable)
+            m_accessKit = cfg.node->accEnable;
         UIContext ctx;
         ctx.codeGen = this;
         ctx.ind = INDENT;
@@ -439,6 +444,11 @@ CppGen::ExportH(
                 {
                     out << INDENT << "ImRad::Animator _animator;\n";
                     out << INDENT << "ImVec2 _animPos;\n";
+                }
+
+                if (m_accessKit)
+                {
+                    out << INDENT << "ImRad::AccessKit " << ACCESS_KIT << ";\n";
                 }
 
                 //impl fields

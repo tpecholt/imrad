@@ -49,6 +49,8 @@ TopWindow::TopWindow(UIContext& ctx)
 
     //placement.add$(None);
     //animation.add$(NoAnimation);
+
+    accRole.add("Default", ACCESSKIT_ROLE_UNKNOWN);
 }
 
 std::unique_ptr<TopWindow> TopWindow::Clone(UIContext& ctx)
@@ -137,7 +139,8 @@ void TopWindow::Draw(UIContext& ctx)
         ImGui::SetNextWindowSizeConstraints({ w, h }, { FLT_MAX, FLT_MAX });
     }
 
-    if (ctx.showUntranslated && !IsTranslated())
+    if ((ctx.showUntranslated && !IsTranslated()) ||
+        (ctx.showUnaccessible && GetAccLabel() == ""))
         ImGui::PushStyleColor(ImGuiCol_Text, ctx.colors[UIContext::Color::DrawArgs]);
     if (style_titlePadding.has_value())
         ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, style_titlePadding.eval_px(ctx));
@@ -145,7 +148,8 @@ void TopWindow::Draw(UIContext& ctx)
     bool tmp;
     ImGui::Begin(cap.c_str(), &tmp, fl);
 
-    if (ctx.showUntranslated && !IsTranslated())
+    if ((ctx.showUntranslated && !IsTranslated()) ||
+        (ctx.showUnaccessible && GetAccLabel() == ""))
         ImGui::PopStyleColor();
     if (style_titlePadding.has_value())
         ImGui::PopStyleVar();
@@ -429,6 +433,7 @@ void TopWindow::Export(std::ostream& os, UIContext& ctx)
 {
     ctx.varCounter = 1;
     ctx.parents = { this };
+    ctx.root = this;
     ctx.kind = kind;
     ctx.errors.clear();
     ctx.unit = ctx.unit == "px" ? "" : ctx.unit;
@@ -500,6 +505,9 @@ void TopWindow::Export(std::ostream& os, UIContext& ctx)
         os << ctx.ind << "{\n";
         ctx.ind_up();
 
+        if (accEnable)
+            os << ctx.ind << CppGen::ACCESS_KIT << ".Begin(" << GetAccLabel() << ", " << accDescription.to_arg() << ");\n";
+
         if (autoSize)
         {
             os << ctx.ind << "if (ImGui::IsWindowAppearing())\n" << ctx.ind << "{\n";
@@ -569,6 +577,9 @@ void TopWindow::Export(std::ostream& os, UIContext& ctx)
         os << ctx.ind << "if (ImGui::Begin(" << caption << ", &tmpOpen, " << fl.to_arg() << "))\n";
         os << ctx.ind << "{\n";
         ctx.ind_up();
+
+        if (accEnable)
+            os << ctx.ind << CppGen::ACCESS_KIT << ".Begin(" << GetAccLabel() << ", " << accDescription.to_arg() << ");\n";
 
         if (animation != NoAnimation)
             os << ctx.ind << "_animator.Tick();\n";
@@ -648,6 +659,9 @@ void TopWindow::Export(std::ostream& os, UIContext& ctx)
         os << ctx.ind << "if (ImGui::Begin(" << caption << ", &_isOpen, " << flags.to_arg() << "))\n";
         os << ctx.ind << "{\n";
         ctx.ind_up();
+
+        if (accEnable)
+            os << ctx.ind << CppGen::ACCESS_KIT << ".Begin(" << GetAccLabel() << ", " << accDescription.to_arg() << ");\n";
     }
     else if (kind == Popup || kind == ModalPopup)
     {
@@ -770,6 +784,10 @@ void TopWindow::Export(std::ostream& os, UIContext& ctx)
             os << ctx.ind << "{\n";
             ctx.ind_up();
         }
+
+        if (accEnable)
+            os << ctx.ind << CppGen::ACCESS_KIT << ".Begin("
+                << GetAccLabel() << ", " << accDescription.to_arg() << ");\n";
 
         //animation
         if (animation != NoAnimation)
@@ -931,6 +949,9 @@ void TopWindow::Export(std::ostream& os, UIContext& ctx)
         os << ctx.ind << "ImRad::ScrollWhenDragging(true, ImGuiDir_None);\n";
     }
 
+    if (accEnable)
+        os << ctx.ind << CppGen::ACCESS_KIT << ".End();\n";
+
     if (kind == Popup || kind == ModalPopup)
     {
         os << ctx.ind << "ImGui::EndPopup();\n";
@@ -941,7 +962,7 @@ void TopWindow::Export(std::ostream& os, UIContext& ctx)
     {
         ctx.ind_down();
         os << ctx.ind << "}\n";
-        os << ctx.ind << "ImGui::End();\n"; //outside of the block
+        os << ctx.ind << "ImGui::End();\n"; //outside of the block :(
         ctx.ind_down();
         os << ctx.ind << "}\n";
     }
@@ -949,7 +970,7 @@ void TopWindow::Export(std::ostream& os, UIContext& ctx)
     {
         ctx.ind_down();
         os << ctx.ind << "}\n";
-        os << ctx.ind << "ImGui::End();\n"; //outside of the block
+        os << ctx.ind << "ImGui::End();\n"; //outside of the block :(
     }
 
     if (animation == FadeIn)
@@ -1281,6 +1302,12 @@ void TopWindow::Import(cpp::stmt_iterator& sit, UIContext& ctx)
                 }
             }
         }
+        else if (sit->kind == cpp::CallExpr && sit->callee == CppGen::ACCESS_KIT + ".Begin")
+        {
+            accEnable = true;
+            if (sit->params.size() >= 2)
+                accDescription.set_from_arg(sit->params[1]);
+        }
 
         ++sit;
 
@@ -1336,6 +1363,13 @@ bool TopWindow::IsTranslated()
     return title.has_tr();
 }
 
+std::string TopWindow::GetAccLabel()
+{
+    if (!accEnable)
+        return "";
+    return title.to_arg();
+}
+
 void TopWindow::TreeUI(UIContext& ctx)
 {
     static const char* NAMES[]{ "MainWindow (GLFW)", "Window", "Popup", "ModalPopup", "Activity" };
@@ -1376,383 +1410,441 @@ void TopWindow::TreeUI(UIContext& ctx)
 std::vector<UINode::Prop>
 TopWindow::Properties()
 {
-    return {
-        { "appearance.bg", &style_bg },
-        { "appearance.menuBg", &style_menuBg },
-        { "appearance.padding", &style_padding },
-        { "appearance.titlePadding", &style_titlePadding },
-        { "appearance.rounding", &style_rounding },
-        { "appearance.borderSize", &style_borderSize },
-        { "appearance.scrollbarSize", &style_scrollbarSize },
-        { "appearance.spacing", &style_spacing },
-        { "appearance.innerSpacing", &style_innerSpacing },
-        { "appearance.placementGap", &style_placementGap },
-        { "appearance.font.summary", nullptr },
-        { "appearance.font.name", &style_fontName },
-        { "appearance.font.size", &style_fontSize },
-        { "behavior.flags", nullptr },
-        { "behavior.kind", nullptr },
-        { "behavior.title", &title, true },
-        { "behavior.closeOnEscape", &closeOnEscape },
-        { "behavior.initialActivity", &initialActivity },
-        { "behavior.scrollWhenDragging", &scrollWhenDragging },
-        { "behavior.animation.type", &animation },
-        { "behavior.animation.order", &animOrder },
-        { "behavior.animation.allowDragging", &animAllowDragging },
-        { "layout.size.summary", nullptr },
-        { "layout.size.size_x", &size_x },
-        { "layout.size.size_y", &size_y },
-        { "layout.minSize.summary", nullptr },
-        { "layout.minSize.size_x", &minSize_x },
-        { "layout.minSize.size_y", &minSize_y },
-        { "layout.placement", &placement },
-    };
+    std::vector<UINode::Prop> props;
+    InsertProps(props, PropCat::Accessibility, {
+        { "enable", &accEnable },
+        { "description", &accDescription },
+        { "role", &accRole },
+        });
+    InsertProps(props, PropCat::Appearance, {
+        { "bg", &style_bg },
+        { "menuBg", &style_menuBg },
+        { "padding", &style_padding },
+        { "titlePadding", &style_titlePadding },
+        { "rounding", &style_rounding },
+        { "borderSize", &style_borderSize },
+        { "scrollbarSize", &style_scrollbarSize },
+        { "spacing", &style_spacing },
+        { "innerSpacing", &style_innerSpacing },
+        { "placementGap", &style_placementGap },
+        { "font.summary", nullptr },
+        { "font.name", &style_fontName },
+        { "font.size", &style_fontSize }
+        });
+    InsertProps(props, PropCat::Behavior, {
+        { "flags", nullptr },
+        { "kind", nullptr },
+        { "title", &title },
+        { "closeOnEscape", &closeOnEscape },
+        { "initialActivity", &initialActivity },
+        { "scrollWhenDragging", &scrollWhenDragging },
+        { "animation.type", &animation },
+        { "animation.order", &animOrder },
+        { "animation.allowDragging", &animAllowDragging }
+        });
+    InsertProps(props, PropCat::Layout, {
+        { "size.summary", nullptr },
+        { "size.size_x", &size_x },
+        { "size.size_y", &size_y },
+        { "minSize.summary", nullptr },
+        { "minSize.size_x", &minSize_x },
+        { "minSize.size_y", &minSize_y },
+        { "placement", &placement }
+    });
+    return props;
 }
 
-bool TopWindow::PropertyUI(int i, UIContext& ctx)
+bool TopWindow::PropertyUI(PropCat cat, int i, UIContext& ctx)
 {
     bool changed = false;
     int fl = 0;
-    switch (i)
+    if (cat == PropCat::Accessibility)
     {
-    case 0:
-    {
-        ImGui::Text("bg");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        int clr = (kind == Popup || kind == ModalPopup) ? ImGuiCol_PopupBg : ImGuiCol_WindowBg;
-        changed = InputBindable(&style_bg, clr, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("bg", &style_bg, ctx);
-        break;
-    }
-    case 1:
-        ImGui::Text("menuBarBg");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_menuBg, ImGuiCol_MenuBarBg, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("menuBarBg", &style_menuBg, ctx);
-        break;
-    case 2:
-    {
-        ImGui::Text("padding");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputDirectVal(&style_padding, ctx);
-        break;
-    }
-    case 3:
-    {
-        ImGui::Text("titlePadding");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputDirectVal(&style_titlePadding, ctx);
-        break;
-    }
-    case 4:
-    {
-        ImGui::Text("rounding");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputDirectVal(&style_rounding, ctx);
-        break;
-    }
-    case 5:
-    {
-        ImGui::Text("borderSize");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputDirectVal(&style_borderSize, ctx);
-        break;
-    }
-    case 6:
-    {
-        ImGui::Text("scrollbarSize");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputDirectVal(&style_scrollbarSize, ctx);
-        break;
-    }
-    case 7:
-    {
-        ImGui::Text("spacing");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputDirectVal(&style_spacing, ctx);
-        break;
-    }
-    case 8:
-    {
-        ImGui::Text("innerSpacing");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputDirectVal(&style_innerSpacing, ctx);
-        break;
-    }
-    case 9:
-    {
-        ImGui::Text("placementGap");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputDirectVal(&style_placementGap, ctx);
-        break;
-    }
-    case 10:
-    {
-        ImGui::Text("font");
-        ImGui::TableNextColumn();
-        fl = style_fontName != Defaults().style_fontName || style_fontSize != Defaults().style_fontSize;
-        TextFontInfo(style_fontName, style_fontSize, fl, ctx);
-        break;
-    }
-    case 11:
-        ImGui::Text("name");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_fontName, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("font", &style_fontName, ctx);
-        break;
-    case 12:
-        ImGui::Text("size");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_fontSize, InputBindable_ParentStr, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("font_size", &style_fontSize, ctx);
-        break;
-    case 13:
-        ImGui::Text("kind");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = kind != Defaults().kind ? InputDirectVal_Modified : 0;
-        changed = InputDirectValEnum(&kind, fl, ctx);
-        if (changed) //kind is synchronized through all configurations due to API effect
+        switch (i)
         {
-            for (auto root : ctx.allRoots)
-                ((TopWindow*)root)->kind = kind;
+        case 0:
+            ImGui::Text("enable");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = accEnable != Defaults().accEnable ? InputDirectVal_Modified : 0;
+            changed = InputDirectVal(&accEnable, fl, ctx);
+            break;
+        case 1:
+            ImGui::BeginDisabled(!accEnable);
+            ImGui::Text("description");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = accDescription != Defaults().accDescription ? InputBindable_Modified : 0;
+            changed = InputBindable(&accDescription, fl, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("description", &accDescription, ctx);
+            ImGui::EndDisabled();
+            break;
+        case 2:
+            ImGui::BeginDisabled(!accEnable);
+            ImGui::Text("role");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = accRole != Defaults().accRole ? InputDirectVal_Modified : 0;
+            changed = InputDirectValEnum(&accRole, fl, ctx);
+            ImGui::EndDisabled();
+            break;
         }
-        break;
-    case 14:
-    {
-        bool hasAutoResize = flags & ImGuiWindowFlags_AlwaysAutoResize;
-        bool hasMB = children.size() && dynamic_cast<MenuBar*>(children[0].get());
-        changed = InputDirectValFlags("flags", &flags, Defaults().flags, ctx);
-        if (changed)
-        {
-            bool flagsMB = flags & ImGuiWindowFlags_MenuBar;
-            if (flagsMB && !hasMB)
-                children.insert(children.begin(), std::make_unique<MenuBar>(ctx));
-            else if (!flagsMB && hasMB)
-                children.erase(children.begin());
-        }
-        break;
     }
-    case 15:
-        ImGui::Text("title");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&title, 0, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("title", &title, ctx);
-        break;
-    case 16:
-        ImGui::BeginDisabled(kind != Popup && kind != ModalPopup);
-        ImGui::Text("closeOnEscape");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = closeOnEscape != Defaults().closeOnEscape ? InputDirectVal_Modified : 0;
-        changed = InputDirectVal(&closeOnEscape, fl, ctx);
-        ImGui::EndDisabled();
-        break;
-    case 17:
-        ImGui::BeginDisabled(kind != Activity);
-        ImGui::Text("initialActivity");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = initialActivity != Defaults().initialActivity ? InputDirectVal_Modified : 0;
-        changed = InputDirectVal(&initialActivity, fl, ctx);
-        ImGui::EndDisabled();
-        break;
-    case 18:
-        ImGui::Text("scrollWhenDragging");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = scrollWhenDragging != Defaults().scrollWhenDragging ? InputDirectVal_Modified : 0;
-        changed = InputDirectVal(&scrollWhenDragging, fl, ctx);
-        break;
-    case 19:
-        ImGui::BeginDisabled(kind != Popup && kind != ModalPopup && kind != Activity);
-        ImGui::Text("animation");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = animation != Defaults().animation ? InputDirectVal_Modified : 0;
+    else if (cat == PropCat::Appearance)
+    {
+        switch (i)
+        {
+        case 0:
+        {
+            ImGui::Text("bg");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            int clr = (kind == Popup || kind == ModalPopup) ? ImGuiCol_PopupBg : ImGuiCol_WindowBg;
+            changed = InputBindable(&style_bg, clr, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("bg", &style_bg, ctx);
+            break;
+        }
+        case 1:
+            ImGui::Text("menuBarBg");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_menuBg, ImGuiCol_MenuBarBg, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("menuBarBg", &style_menuBg, ctx);
+            break;
+        case 2:
+        {
+            ImGui::Text("padding");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputDirectVal(&style_padding, ctx);
+            break;
+        }
+        case 3:
+        {
+            ImGui::Text("titlePadding");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputDirectVal(&style_titlePadding, ctx);
+            break;
+        }
+        case 4:
+        {
+            ImGui::Text("rounding");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputDirectVal(&style_rounding, ctx);
+            break;
+        }
+        case 5:
+        {
+            ImGui::Text("borderSize");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputDirectVal(&style_borderSize, ctx);
+            break;
+        }
+        case 6:
+        {
+            ImGui::Text("scrollbarSize");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputDirectVal(&style_scrollbarSize, ctx);
+            break;
+        }
+        case 7:
+        {
+            ImGui::Text("spacing");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputDirectVal(&style_spacing, ctx);
+            break;
+        }
+        case 8:
+        {
+            ImGui::Text("innerSpacing");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputDirectVal(&style_innerSpacing, ctx);
+            break;
+        }
+        case 9:
+        {
+            ImGui::Text("placementGap");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputDirectVal(&style_placementGap, ctx);
+            break;
+        }
+        case 10:
+        {
+            ImGui::Text("font");
+            ImGui::TableNextColumn();
+            fl = style_fontName != Defaults().style_fontName || style_fontSize != Defaults().style_fontSize;
+            TextFontInfo(style_fontName, style_fontSize, fl, ctx);
+            break;
+        }
+        case 11:
+            ImGui::Text("name");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_fontName, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("font", &style_fontName, ctx);
+            break;
+        case 12:
+            ImGui::Text("size");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_fontSize, InputBindable_ParentStr, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("font_size", &style_fontSize, ctx);
+            break;
+        }
+    }
+    else if (cat == PropCat::Behavior)
+    {
+        switch (i)
+        {
+        case 0:
+            ImGui::Text("kind");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = kind != Defaults().kind ? InputDirectVal_Modified : 0;
+            changed = InputDirectValEnum(&kind, fl, ctx);
+            if (changed) //kind is synchronized through all configurations due to API effect
+            {
+                for (auto root : ctx.allRoots)
+                    ((TopWindow*)root)->kind = kind;
+            }
+            break;
+        case 1:
+        {
+            bool hasAutoResize = flags & ImGuiWindowFlags_AlwaysAutoResize;
+            bool hasMB = children.size() && dynamic_cast<MenuBar*>(children[0].get());
+            changed = InputDirectValFlags("flags", &flags, Defaults().flags, ctx);
+            if (changed)
+            {
+                bool flagsMB = flags & ImGuiWindowFlags_MenuBar;
+                if (flagsMB && !hasMB)
+                    children.insert(children.begin(), std::make_unique<MenuBar>(ctx));
+                else if (!flagsMB && hasMB)
+                    children.erase(children.begin());
+            }
+            break;
+        }
+        case 2:
+            ImGui::Text("title");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&title, 0, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("title", &title, ctx);
+            break;
+        case 3:
+            ImGui::BeginDisabled(kind != Popup && kind != ModalPopup);
+            ImGui::Text("closeOnEscape");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = closeOnEscape != Defaults().closeOnEscape ? InputDirectVal_Modified : 0;
+            changed = InputDirectVal(&closeOnEscape, fl, ctx);
+            ImGui::EndDisabled();
+            break;
+        case 4:
+            ImGui::BeginDisabled(kind != Activity);
+            ImGui::Text("initialActivity");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = initialActivity != Defaults().initialActivity ? InputDirectVal_Modified : 0;
+            changed = InputDirectVal(&initialActivity, fl, ctx);
+            ImGui::EndDisabled();
+            break;
+        case 5:
+            ImGui::Text("scrollWhenDragging");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = scrollWhenDragging != Defaults().scrollWhenDragging ? InputDirectVal_Modified : 0;
+            changed = InputDirectVal(&scrollWhenDragging, fl, ctx);
+            break;
+        case 6:
+            ImGui::BeginDisabled(kind != Popup && kind != ModalPopup && kind != Activity);
+            ImGui::Text("animation");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = animation != Defaults().animation ? InputDirectVal_Modified : 0;
 
-        animation.clear();
-        animation.add("None", NoAnimation);
-        if (kind == Popup || kind == ModalPopup) {
-            if (placement == Left)
-                animation.add$(SlideFromLeft);
-            else if (placement == Right)
-                animation.add$(SlideFromRight);
-            else if (placement == Top)
-                animation.add$(SlideFromTop);
-            else if (placement == Bottom)
-                animation.add$(SlideFromBottom);
-            else if (placement == Maximize) {
+            animation.clear();
+            animation.add("None", NoAnimation);
+            if (kind == Popup || kind == ModalPopup) {
+                if (placement == Left)
+                    animation.add$(SlideFromLeft);
+                else if (placement == Right)
+                    animation.add$(SlideFromRight);
+                else if (placement == Top)
+                    animation.add$(SlideFromTop);
+                else if (placement == Bottom)
+                    animation.add$(SlideFromBottom);
+                else if (placement == Maximize) {
+                    animation.add$(SlideHoriz);
+                    animation.add$(SlideVert);
+                    animation.add$(FadeIn);
+                }
+                else if (placement == Center) {
+                    animation.add$(SlideFromTop);
+                    animation.add$(FadeIn);
+                }
+                else
+                    animation.add$(FadeIn);
+            }
+            else if (kind == Activity) {
                 animation.add$(SlideHoriz);
                 animation.add$(SlideVert);
-                animation.add$(FadeIn);
             }
-            else if (placement == Center) {
-                animation.add$(SlideFromTop);
-                animation.add$(FadeIn);
-            }
-            else
-                animation.add$(FadeIn);
-        }
-        else if (kind == Activity) {
-            animation.add$(SlideHoriz);
-            animation.add$(SlideVert);
-        }
 
-        if (animation.get_id() == "") {
-            //happens after incompatible kind or placement change
-            changed = true;
-            animation = NoAnimation;
+            if (animation.get_id() == "") {
+                //happens after incompatible kind or placement change
+                changed = true;
+                animation = NoAnimation;
+            }
+            changed = InputDirectValEnum(&animation, fl, ctx);
+            ImGui::EndDisabled();
+            break;
+        case 7:
+            ImGui::BeginDisabled(animation != SlideHoriz && animation != SlideVert);
+            ImGui::Text("sequenceNumber");
+            ImGui::TableNextColumn();
+            fl = animOrder != Defaults().animOrder ? InputDirectVal_Modified : 0;
+            changed = InputDirectVal(&animOrder, fl, ctx);
+            ImGui::EndDisabled();
+            break;
+        case 8:
+            ImGui::BeginDisabled(animation == NoAnimation || animation == FadeIn);
+            ImGui::Text("allowDragging");
+            ImGui::TableNextColumn();
+            fl = animOrder != Defaults().animOrder ? InputDirectVal_Modified : 0;
+            changed = InputDirectVal(&animAllowDragging, fl, ctx);
+            ImGui::EndDisabled();
+            break;
         }
-        changed = InputDirectValEnum(&animation, fl, ctx);
-        ImGui::EndDisabled();
-        break;
-    case 20:
-        ImGui::BeginDisabled(animation != SlideHoriz && animation != SlideVert);
-        ImGui::Text("sequenceNumber");
-        ImGui::TableNextColumn();
-        fl = animOrder != Defaults().animOrder ? InputDirectVal_Modified : 0;
-        changed = InputDirectVal(&animOrder, fl, ctx);
-        ImGui::EndDisabled();
-        break;
-    case 21:
-        ImGui::BeginDisabled(animation == NoAnimation || animation == FadeIn);
-        ImGui::Text("allowDragging");
-        ImGui::TableNextColumn();
-        fl = animOrder != Defaults().animOrder ? InputDirectVal_Modified : 0;
-        changed = InputDirectVal(&animAllowDragging, fl, ctx);
-        ImGui::EndDisabled();
-        break;
-    case 22:
-        ImGui::BeginDisabled(flags & ImGuiWindowFlags_AlwaysAutoResize);
-        ImGui::Text(kind == Activity || placement == Maximize ? "designSize" : "size");
-        ImGui::TableNextColumn();
-        fl = size_x != Defaults().size_x || size_y != Defaults().size_y;
-        ImGui::PushFont(!ImRad::IsCurrentItemDisabled() && fl ?
-            ctx.pgbFont : ctx.pgFont);
-        ImGui::TextUnformatted((size_x.to_arg("") + ", " + size_y.to_arg("")).c_str());
-        ImGui::PopFont();
-        ImGui::EndDisabled();
-        break;
-    case 23:
-        ImGui::BeginDisabled(flags & ImGuiWindowFlags_AlwaysAutoResize);
-        ImGui::Text("size_x");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = size_x != Defaults().size_x ? InputBindable_Modified : 0;
-        changed = InputBindable(&size_x, fl, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("size_x", &size_x, ctx);
-        ImGui::EndDisabled();
-        break;
-    case 24:
-        ImGui::BeginDisabled(flags & ImGuiWindowFlags_AlwaysAutoResize);
-        ImGui::Text("size_y");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = size_y != Defaults().size_y ? InputBindable_Modified : 0;
-        changed = InputBindable(&size_y, fl, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("size_y", &size_y, ctx);
-        ImGui::EndDisabled();
-        break;
-    case 25:
-        ImGui::BeginDisabled((flags & ImGuiWindowFlags_AlwaysAutoResize) || kind == Activity);
-        ImGui::Text("minimumSize");
-        ImGui::TableNextColumn();
-        fl = minSize_x != Defaults().minSize_x || minSize_y != Defaults().minSize_y;
-        ImGui::PushFont(!ImRad::IsCurrentItemDisabled() && fl ?
-            ctx.pgbFont : ctx.pgFont);
-        ImGui::TextUnformatted((minSize_x.to_arg("") + ", " + minSize_y.to_arg("")).c_str());
-        ImGui::PopFont();
-        ImGui::EndDisabled();
-        break;
-    case 26:
-        ImGui::BeginDisabled((flags & ImGuiWindowFlags_AlwaysAutoResize) || kind == Activity);
-        ImGui::Text("size_x");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = minSize_x != Defaults().minSize_x ? InputBindable_Modified : 0;
-        changed = InputBindable(&minSize_x, fl, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("minSize_x", &minSize_x, ctx);
-        ImGui::EndDisabled();
-        break;
-    case 27:
-        ImGui::BeginDisabled((flags & ImGuiWindowFlags_AlwaysAutoResize) || kind == Activity);
-        ImGui::Text("size_y");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = minSize_y != Defaults().minSize_y ? InputBindable_Modified : 0;
-        changed = InputBindable(&minSize_y, fl, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("minSize_y", &minSize_y, ctx);
-        ImGui::EndDisabled();
-        break;
-    case 28:
+    }
+    else if (cat == PropCat::Layout)
     {
-        ImGui::BeginDisabled(kind == Activity);
-        ImGui::Text("placement");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+        switch (i)
+        {
+        case 0:
+            ImGui::BeginDisabled(flags & ImGuiWindowFlags_AlwaysAutoResize);
+            ImGui::Text(kind == Activity || placement == Maximize ? "designSize" : "size");
+            ImGui::TableNextColumn();
+            fl = size_x != Defaults().size_x || size_y != Defaults().size_y;
+            ImGui::PushFont(!ImRad::IsCurrentItemDisabled() && fl ?
+                ctx.pgbFont : ctx.pgFont);
+            ImGui::TextUnformatted((size_x.to_arg("") + ", " + size_y.to_arg("")).c_str());
+            ImGui::PopFont();
+            ImGui::EndDisabled();
+            break;
+        case 1:
+            ImGui::BeginDisabled(flags & ImGuiWindowFlags_AlwaysAutoResize);
+            ImGui::Text("size_x");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = size_x != Defaults().size_x ? InputBindable_Modified : 0;
+            changed = InputBindable(&size_x, fl, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("size_x", &size_x, ctx);
+            ImGui::EndDisabled();
+            break;
+        case 2:
+            ImGui::BeginDisabled(flags & ImGuiWindowFlags_AlwaysAutoResize);
+            ImGui::Text("size_y");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = size_y != Defaults().size_y ? InputBindable_Modified : 0;
+            changed = InputBindable(&size_y, fl, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("size_y", &size_y, ctx);
+            ImGui::EndDisabled();
+            break;
+        case 3:
+            ImGui::BeginDisabled((flags & ImGuiWindowFlags_AlwaysAutoResize) || kind == Activity);
+            ImGui::Text("minimumSize");
+            ImGui::TableNextColumn();
+            fl = minSize_x != Defaults().minSize_x || minSize_y != Defaults().minSize_y;
+            ImGui::PushFont(!ImRad::IsCurrentItemDisabled() && fl ?
+                ctx.pgbFont : ctx.pgFont);
+            ImGui::TextUnformatted((minSize_x.to_arg("") + ", " + minSize_y.to_arg("")).c_str());
+            ImGui::PopFont();
+            ImGui::EndDisabled();
+            break;
+        case 4:
+            ImGui::BeginDisabled((flags & ImGuiWindowFlags_AlwaysAutoResize) || kind == Activity);
+            ImGui::Text("size_x");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = minSize_x != Defaults().minSize_x ? InputBindable_Modified : 0;
+            changed = InputBindable(&minSize_x, fl, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("minSize_x", &minSize_x, ctx);
+            ImGui::EndDisabled();
+            break;
+        case 5:
+            ImGui::BeginDisabled((flags & ImGuiWindowFlags_AlwaysAutoResize) || kind == Activity);
+            ImGui::Text("size_y");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = minSize_y != Defaults().minSize_y ? InputBindable_Modified : 0;
+            changed = InputBindable(&minSize_y, fl, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("minSize_y", &minSize_y, ctx);
+            ImGui::EndDisabled();
+            break;
+        case 6:
+            ImGui::BeginDisabled(kind == Activity);
+            ImGui::Text("placement");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
 
-        placement.clear();
-        placement.add("None", None);
-        if (kind == Popup || kind == ModalPopup || kind == Window) {
-            placement.add$(Left);
-            placement.add$(Right);
-            placement.add$(Top);
-            placement.add$(Bottom);
-        }
-        if (kind == Popup || kind == ModalPopup)
-            placement.add$(Center);
-        if (kind == Popup || kind == ModalPopup || kind == MainWindow_GLFW)
-            placement.add$(Maximize);
+            placement.clear();
+            placement.add("None", None);
+            if (kind == Popup || kind == ModalPopup || kind == Window) {
+                placement.add$(Left);
+                placement.add$(Right);
+                placement.add$(Top);
+                placement.add$(Bottom);
+            }
+            if (kind == Popup || kind == ModalPopup)
+                placement.add$(Center);
+            if (kind == Popup || kind == ModalPopup || kind == MainWindow_GLFW)
+                placement.add$(Maximize);
 
-        if (placement.get_id() == "") {
-            //happens after incompatible kind change
-            changed = true;
-            placement = None;
+            if (placement.get_id() == "") {
+                //happens after incompatible kind change
+                changed = true;
+                placement = None;
+            }
+            fl = placement != Defaults().placement ? InputDirectVal_Modified : 0;
+            changed = InputDirectValEnum(&placement, fl, ctx);
+            ImGui::EndDisabled();
+            break;
         }
-        fl = placement != Defaults().placement ? InputDirectVal_Modified : 0;
-        changed = InputDirectValEnum(&placement, fl, ctx);
-        ImGui::EndDisabled();
-        break;
     }
-    default:
-        return false;
-    }
+
     return changed;
 }
 
 std::vector<UINode::Prop>
 TopWindow::Events()
 {
-    return {
-        { "window.appearing", &onWindowAppearing },
-        { "window.backButton", &onBackButton },
-    };
+    std::vector<UINode::Prop> props;
+    InsertProps(props, PropCat::Window, {
+        { "appearing", &onWindowAppearing },
+        { "backButton", &onBackButton },
+    });
+    return props;
 }
 
-bool TopWindow::EventUI(int i, UIContext& ctx)
+bool TopWindow::EventUI(PropCat cat, int i, UIContext& ctx)
 {
     bool changed = false;
     switch (i)

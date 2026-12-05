@@ -158,11 +158,19 @@ private:
 template <class T>
 struct direct_val<T, true> : property_base
 {
-    direct_val(int v = 0) : val(v) {}
-
+    direct_val(T v = {}) : val((int)v) {
+    }
+    template <class E = std::enable_if_t<!std::is_same_v<T, int>>>
+    direct_val(int v = 0) : val(v) {
+    }
     void clear() {
         ids.clear();
     }
+    direct_val& add(const char* id, T v) {
+        ids.push_back({ id, (int)v });
+        return *this;
+    }
+    template <class E = std::enable_if_t<!std::is_same_v<T, int>>>
     direct_val& add(const char* id, int v) {
         ids.push_back({ id, v });
         return *this;
@@ -890,6 +898,7 @@ struct bindable<std::string> : property_base
         if (empty() || str[0] != '{' || str.back() != '}')
             return false;
         auto vars = used_variables();
+        //todo: {$item.GetLabel()} should return true
         if (vars.size() != 1 || str.compare(1, str.size() - 2, vars[0]))
             return false;
         return true;

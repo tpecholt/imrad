@@ -1,5 +1,5 @@
 // Generated with ImRAD 0.10-WIP
-// github.com/xyz
+// visit https://github.com/tpecholt/imrad
 
 #include "ui_about_dlg.h"
 #include "utils.h"
@@ -8,17 +8,19 @@ AboutDlg aboutDlg;
 
 void AboutDlg::OpenPopup(std::function<void(ImRad::ModalResult)> clb)
 {
-    callback = clb;
-    modalResult = ImRad::None;
+    // NOTE: This method is auto-generated
+    _callback = clb;
+    _modalResult = ImRad::None;
     ImRad::GetUserData().dimBgRatio = 1.f;
-    IM_ASSERT(ID && "Call Draw at least once to get ID assigned");
-    ImGui::OpenPopup(ID);
+    IM_ASSERT(_ID && "Call Draw at least once to get ID assigned");
+    ImGui::OpenPopup(_ID);
     Init();
 }
 
 void AboutDlg::ClosePopup(ImRad::ModalResult mr)
 {
-    modalResult = mr;
+    // NOTE: This method is auto-generated
+    _modalResult = mr;
     ImRad::GetUserData().dimBgRatio = 0.f;
 }
 
@@ -30,27 +32,28 @@ void AboutDlg::Init()
 
 void AboutDlg::Draw()
 {
-    /// @dpi-info 141.357,1.75
+    /// @dpi-info 141.357,1.25
     /// @style imrad
     /// @unit dp
     /// @begin TopWindow
     const float dp = ImRad::GetUserData().dpiScale;
-    ID = ImGui::GetID("###AboutDlg");
+    _ID = ImGui::GetID("###AboutDlg");
     ImGui::PushStyleColor(ImGuiCol_PopupBg, ImGui::GetStyleColorVec4(ImGuiCol_TitleBgActive));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, { 40*dp, 12*dp });
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, { 10*dp, 7*dp });
     ImGui::SetNextWindowPos(ImRad::GetUserData().WorkRect().GetCenter(), 0, { 0.5f, 0.5f }); //Center
-    ImGui::SetNextWindowSize({ 0, 0 }); //{ 0, 0 }
+    ImGui::SetNextWindowSize({ 350*dp, 325*dp }, ImGuiCond_FirstUseEver); //{ 350*dp, 325*dp }
+    ImGui::SetNextWindowSizeConstraints({ 0, 0 }, { FLT_MAX, FLT_MAX });
     bool tmpOpen = true;
-    if (ImGui::BeginPopupModal("About###AboutDlg", &tmpOpen, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize))
+    if (ImGui::BeginPopupModal("About###AboutDlg", &tmpOpen, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize))
     {
         if (ImRad::GetUserData().activeActivity != "")
             ImRad::RenderDimmedBackground(ImRad::GetUserData().WorkRect(), ImRad::GetUserData().dimBgRatio);
-        if (modalResult != ImRad::None)
+        if (_modalResult != ImRad::None)
         {
             ImGui::CloseCurrentPopup();
-            if (modalResult != ImRad::Cancel)
-                callback(modalResult);
+            if (_modalResult != ImRad::Cancel)
+                _callback(_modalResult);
         }
         ImGui::PopStyleVar(2);
         ImGui::PopStyleColor(1);
@@ -71,127 +74,137 @@ void AboutDlg::Draw()
         /// @begin Text
         ImGui::SameLine(0, 2 * ImGui::GetStyle().ItemSpacing.x);
         ImGui::PushFont(nullptr, uiFontSize*1.5f);
-        ImGui::TextUnformatted(VER_STR.c_str());
+        ImGui::TextUnformatted(ImRad::Format("{}", VER_STR).c_str());
         ImGui::PopFont();
         /// @end Text
 
-        /// @begin Separator
+        /// @begin Child
         ImRad::Spacing(1);
+        ImVec2 tmpSize1{ -1, -1 };
         ImRad::IgnoreWindowPaddingData tmpPadding1;
-        ImRad::PushIgnoreWindowPadding(nullptr, &tmpPadding1);
-        ImRad::SeparatorEx(ImRad::SeparatorFlags_Horizontal);
-        ImRad::PopIgnoreWindowPadding(tmpPadding1);
-        /// @end Separator
-
-        /// @begin Text
-        ImRad::Spacing(2);
-        ImGui::TextUnformatted(ImRad::Format("built with ImGui {}", IMGUI_VERSION).c_str());
-        /// @end Text
-
-        /// @begin Text
-        ImGui::TextUnformatted("Tomas Pecholt");
-        /// @end Text
-
-        /// @begin Text
-        ImRad::Spacing(2);
-        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-        ImGui::TextUnformatted("For more information and updates visit");
-        ImGui::PopStyleColor();
-        /// @end Text
-
-        /// @begin Table
-        if (ImGui::BeginTable("table2", 2, 0, { -1, 0 }))
+        ImRad::PushIgnoreWindowPadding(&tmpSize1, &tmpPadding1);
+        ImGui::PushStyleColor(ImGuiCol_ChildBg, 0xffc0c0c0);
+        if (ImGui::BeginChild("child1", tmpSize1, ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_NavFlattened, ImGuiWindowFlags_NoSavedSettings))
         {
-            ImGui::TableSetupColumn("A", ImGuiTableColumnFlags_WidthFixed, 0*dp);
-            ImGui::TableSetupColumn("B", ImGuiTableColumnFlags_WidthStretch, 0);
-            ImGui::TableSetupScrollFreeze(0, 0);
-            ImGui::TableNextRow(0, 0);
-            ImGui::TableSetColumnIndex(0);
             /// @separator
 
             /// @begin Text
-            ImGui::PushStyleColor(ImGuiCol_Text, 0xff003398);
-            ImGui::TextUnformatted("Project page");
-            ImGui::PopStyleColor();
-            if (ImGui::IsItemHovered())
-                ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-            if (ImGui::IsItemHovered())
-                HoverURL();
-            if (ImGui::IsItemClicked())
-                OpenURL();
+            ImGui::TextUnformatted(ImRad::Format("built with ImGui {}", IMGUI_VERSION).c_str());
             /// @end Text
 
             /// @begin Text
-            ImRad::TableNextColumn(2);
-            ImRad::Spacing(1);
-            ImGui::PushStyleColor(ImGuiCol_Text, 0xff003398);
-            ImGui::TextUnformatted("Tutorials & How To");
-            ImGui::PopStyleColor();
-            if (ImGui::IsItemHovered())
-                ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-            if (ImGui::IsItemHovered())
-                HoverURL();
-            if (ImGui::IsItemClicked())
-                OpenURL();
+            ImGui::TextUnformatted("Tomas Pecholt");
             /// @end Text
 
             /// @begin Text
-            ImRad::TableNextColumn(2);
-            ImRad::Spacing(1);
-            ImGui::PushStyleColor(ImGuiCol_Text, 0xff003398);
-            ImGui::TextUnformatted("Report a bug");
+            ImRad::Spacing(2);
+            ImGui::PushFont(nullptr, uiFontSize*1.1f);
+            ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+            ImGui::TextUnformatted("Interesting links");
             ImGui::PopStyleColor();
-            if (ImGui::IsItemHovered())
-                ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-            if (ImGui::IsItemHovered())
-                HoverURL();
-            if (ImGui::IsItemClicked())
-                OpenURL();
+            ImGui::PopFont();
             /// @end Text
 
-            /// @begin Text
-            ImRad::TableNextColumn(2);
-            ImRad::Spacing(1);
-            ImGui::PushStyleColor(ImGuiCol_Text, 0xff003398);
-            ImGui::TextUnformatted("Releases");
-            ImGui::PopStyleColor();
-            if (ImGui::IsItemHovered())
-                ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-            if (ImGui::IsItemHovered())
-                HoverURL();
-            if (ImGui::IsItemClicked())
-                OpenURL();
-            /// @end Text
-
-            /// @separator
-            ImGui::EndTable();
-        }
-        /// @end Table
-
-        /// @begin Table
-        ImRad::Spacing(2);
-        if (ImGui::BeginTable("table3", 2, ImGuiTableFlags_NoPadOuterX | ImGuiTableFlags_NoPadInnerX, { -1, 0 }))
-        {
-            ImGui::TableSetupColumn("left-stretch", ImGuiTableColumnFlags_WidthStretch, 0);
-            ImGui::TableSetupColumn("content", ImGuiTableColumnFlags_WidthFixed, 0*dp);
-            ImGui::TableSetupScrollFreeze(0, 0);
-            ImGui::TableNextRow(0, 0);
-            ImGui::TableSetColumnIndex(0);
-            /// @separator
-
-            /// @begin Button
-            ImRad::TableNextColumn(1);
-            if (ImGui::Button("OK", { 80*dp, 25*dp }) ||
-                ImGui::Shortcut(ImGuiKey_Escape))
+            /// @begin Table
+            if (ImGui::BeginTable("table1", 2, 0, { -1, 0 }))
             {
-                ClosePopup(ImRad::Ok);
+                ImGui::TableSetupColumn("A", ImGuiTableColumnFlags_WidthFixed, 0*dp);
+                ImGui::TableSetupColumn("B", ImGuiTableColumnFlags_WidthStretch, 0);
+                ImGui::TableSetupScrollFreeze(0, 0);
+                ImGui::TableNextRow(0, 0);
+                ImGui::TableSetColumnIndex(0);
+                /// @separator
+
+                /// @begin Text
+                ImGui::PushStyleColor(ImGuiCol_Text, 0xff003398);
+                ImGui::TextUnformatted("Project page");
+                ImGui::PopStyleColor();
+                if (ImGui::IsItemHovered())
+                    ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+                if (ImGui::IsItemHovered())
+                    HoverURL();
+                if (ImGui::IsItemClicked())
+                    OpenURL();
+                /// @end Text
+
+                /// @begin Text
+                ImRad::TableNextColumn(2);
+                ImRad::Spacing(1);
+                ImGui::PushStyleColor(ImGuiCol_Text, 0xff003398);
+                ImGui::TextUnformatted("Tutorials & How To");
+                ImGui::PopStyleColor();
+                if (ImGui::IsItemHovered())
+                    ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+                if (ImGui::IsItemHovered())
+                    HoverURL();
+                if (ImGui::IsItemClicked())
+                    OpenURL();
+                /// @end Text
+
+                /// @begin Text
+                ImRad::TableNextColumn(2);
+                ImRad::Spacing(1);
+                ImGui::PushStyleColor(ImGuiCol_Text, 0xff003398);
+                ImGui::TextUnformatted("Report a bug");
+                ImGui::PopStyleColor();
+                if (ImGui::IsItemHovered())
+                    ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+                if (ImGui::IsItemHovered())
+                    HoverURL();
+                if (ImGui::IsItemClicked())
+                    OpenURL();
+                /// @end Text
+
+                /// @begin Text
+                ImRad::TableNextColumn(2);
+                ImRad::Spacing(1);
+                ImGui::PushStyleColor(ImGuiCol_Text, 0xff003398);
+                ImGui::TextUnformatted("Releases");
+                ImGui::PopStyleColor();
+                if (ImGui::IsItemHovered())
+                    ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+                if (ImGui::IsItemHovered())
+                    HoverURL();
+                if (ImGui::IsItemClicked())
+                    OpenURL();
+                /// @end Text
+
+                /// @separator
+                ImGui::EndTable();
             }
-            /// @end Button
+            /// @end Table
+
+            /// @begin Table
+            ImRad::Spacing(2);
+            if (ImGui::BeginTable("table2", 2, ImGuiTableFlags_NoPadOuterX | ImGuiTableFlags_NoPadInnerX, { -1, 0 }))
+            {
+                ImGui::TableSetupColumn("left-stretch", ImGuiTableColumnFlags_WidthStretch, 0);
+                ImGui::TableSetupColumn("content", ImGuiTableColumnFlags_WidthFixed, 0*dp);
+                ImGui::TableSetupScrollFreeze(0, 0);
+                ImGui::TableNextRow(0, 0);
+                ImGui::TableSetColumnIndex(0);
+                /// @separator
+
+                /// @begin Button
+                ImRad::TableNextColumn(1);
+                if (ImGui::Button("OK", { 80*dp, 25*dp }) ||
+                    ImGui::Shortcut(ImGuiKey_Escape))
+                {
+                    ClosePopup(ImRad::Ok);
+                }
+                /// @end Button
+
+                /// @separator
+                ImGui::EndTable();
+            }
+            /// @end Table
 
             /// @separator
-            ImGui::EndTable();
         }
-        /// @end Table
+        ImGui::EndChild();
+        ImGui::PopStyleColor();
+        ImRad::PopIgnoreWindowPadding(tmpPadding1);
+        /// @end Child
 
         /// @separator
         ImGui::EndPopup();

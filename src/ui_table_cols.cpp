@@ -312,13 +312,13 @@ void TableCols::Properties_Draw(const ImRad::CustomWidgetArgs& args)
 
         if (sel >= 0 && open)
         {
-            int n = (int)columns[sel].Properties().size();
-            for (int i = 0; i < n; ++i)
+            auto props = columns[sel].Properties();
+            for (int i = 0; i < props.size(); ++i)
             {
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex(0);
                 ImGui::AlignTextToFramePadding();
-                if (columns[sel].PropertyUI(i, *ctx))
+                if (columns[sel].PropertyUI(props[i].category, props[i].index, *ctx))
                     CheckErrors();
             }
         }

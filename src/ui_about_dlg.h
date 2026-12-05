@@ -1,5 +1,5 @@
 // Generated with ImRAD 0.10-WIP
-// github.com/xyz
+// visit https://github.com/tpecholt/imrad
 
 #pragma once
 #include "imrad.h"
@@ -12,20 +12,19 @@ public:
     void ClosePopup(ImRad::ModalResult mr = ImRad::Cancel);
     void Draw();
 
-    void OpenURL();
-
     /// @end interface
+
+    void OpenURL();
 
 private:
     /// @begin impl
     void DrawPopups();
     void Init();
-
     void HoverURL();
 
-    ImGuiID ID = 0;
-    ImRad::ModalResult modalResult;
-    std::function<void(ImRad::ModalResult)> callback;
+    ImGuiID _ID = 0;
+    ImRad::ModalResult _modalResult;
+    std::function<void(ImRad::ModalResult)> _callback;
     ImRad::Texture value1;
     /// @end impl
 };

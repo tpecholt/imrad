@@ -38,6 +38,8 @@
 
 * New SDL3 project template was added
 
+* Added experimental support for AccessKit! Enable code generation by checking TopWindow.Accessibility.enable. In client code compile with IMRAD_WITH_ACCESS_KIT and use generated main.cpp which takes care of the access kit initialization.
+
 ### Improvements by Widget Type
 
 * Button

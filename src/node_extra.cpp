@@ -187,40 +187,48 @@ std::vector<UINode::Prop>
 DockSpace::Properties()
 {
     auto props = Widget::Properties();
-    props.insert(props.begin(), {
-        { "appearance.dockingPreview", &style_preview },
-        { "appearance.dockingEmptyBg", &style_emptyBg },
-        { "behavior.flags##dockspace", &flags },
+    InsertProps(props, PropCat::Appearance, {
+        { "dockingPreview", &style_preview },
+        { "dockingEmptyBg", &style_emptyBg },
+        });
+    InsertProps(props, PropCat::Behavior, {
+        { "flags##dockspace", &flags },
         });
     return props;
 }
 
-bool DockSpace::PropertyUI(int i, UIContext& ctx)
+bool DockSpace::PropertyUI(PropCat cat, int i, UIContext& ctx)
 {
     bool changed = false;
-    switch (i)
-    {
-    case 0:
-        ImGui::Text("dockingPreview");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_preview, ImGuiCol_DockingPreview, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("dockingPreview", &style_preview, ctx);
-        break;
-    case 1:
-        ImGui::Text("dockingEmptyBg");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_emptyBg, ImGuiCol_DockingEmptyBg, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("dockingEmptyBg", &style_emptyBg, ctx);
-        break;
-    case 2:
-        changed = InputDirectValFlags("flags", &flags, Defaults().flags, ctx);
-        break;
-    default:
-        return Widget::PropertyUI(i - 3, ctx);
+    if (cat == PropCat::Appearance) {
+        switch (i) {
+        case 0:
+            ImGui::Text("dockingPreview");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_preview, ImGuiCol_DockingPreview, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("dockingPreview", &style_preview, ctx);
+            break;
+        case 1:
+            ImGui::Text("dockingEmptyBg");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_emptyBg, ImGuiCol_DockingEmptyBg, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("dockingEmptyBg", &style_emptyBg, ctx);
+            break;
+        }
+    }
+    else if (cat == PropCat::Behavior) {
+        switch (i) {
+        case 0:
+            changed = InputDirectValFlags("flags", &flags, Defaults().flags, ctx);
+            break;
+        }
+    }
+    else {
+        return Widget::PropertyUI(cat, i, ctx);
     }
     return changed;
 }
@@ -527,16 +535,16 @@ std::vector<UINode::Prop>
 DockNode::Properties()
 {
     std::vector<UINode::Prop> props;
-    props.insert(props.begin(), {
-        { "behavior.flags##docknode", &flags },
-        { "behavior.splitDir##docknode", &splitDir },
-        { "behavior.splitRatio##docknode", &splitRatio },
-        { "behavior.labels##1", &labels, true },
+    InsertProps(props, PropCat::Behavior, {
+        { "flags##docknode", &flags },
+        { "splitDir##docknode", &splitDir },
+        { "splitRatio##docknode", &splitRatio },
+        { "labels##1", &labels },
         });
     return props;
 }
 
-bool DockNode::PropertyUI(int i, UIContext& ctx)
+bool DockNode::PropertyUI(PropCat cat, int i, UIContext& ctx)
 {
     DockNode* parentNode = nullptr;
     if (ctx.parents.size()) {
@@ -545,58 +553,62 @@ bool DockNode::PropertyUI(int i, UIContext& ctx)
     }
     bool changed = false;
     int fl;
-    switch (i)
-    {
-    case 0:
-        changed = InputDirectValFlags("flags", &flags, Defaults().flags, ctx);
-        break;
-    case 1:
-        ImGui::BeginDisabled(parentNode && parentNode->children.back().get() == this);
-        ImGui::Text("splitDir");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputDirectValEnum(&splitDir, InputDirectVal_Modified, ctx);
-        ImGui::EndDisabled();
-        break;
-   case 2:
-       ImGui::BeginDisabled(parentNode && parentNode->children.back().get() == this);
-       ImGui::Text("splitRatio");
-        ImGui::TableNextColumn();
-        ImGui::BeginDisabled(splitDir == ImGuiDir_None);
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = splitRatio != Defaults().splitRatio ? InputBindable_Modified : 0;
-        changed = InputBindable(&splitRatio, fl, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("splitRatio", &splitRatio, ctx);
-        ImGui::EndDisabled();
-        ImGui::EndDisabled();
-        break;
-   case 3:
-   {
-       ImGui::BeginDisabled(children.size());
-       ImGui::Text("labels");
-       ImGui::TableNextColumn();
-       ImGui::PushFont(!ImRad::IsCurrentItemDisabled() && !labels.empty() ? ctx.pgbFont : ctx.pgFont);
-       size_t n = labels.empty() ? 0 : stx::count(*labels.access(), '\n') + 1;
-       std::string label;
-       if (!labels.empty())
-           label = "[" + std::to_string(n) + "]";
-       else if (!ImRad::IsCurrentItemDisabled())
-           label = "...";
-       if (ImRad::Selectable(label.c_str(), false, 0, { -ImGui::GetFrameHeight(), 0 }))
-       {
-           changed = true;
-           comboDlg.title = "Window Names";
-           comboDlg.value = labels;
-           comboDlg.font = nullptr;
-           comboDlg.OpenPopup([this](ImRad::ModalResult) {
-               *labels.access() = Trim(comboDlg.value);
-               });
-       }
-       ImGui::PopFont();
-       ImGui::EndDisabled();
-       break;
+    if (cat == PropCat::Behavior) {
+        switch (i) {
+        case 0:
+            changed = InputDirectValFlags("flags", &flags, Defaults().flags, ctx);
+            break;
+        case 1:
+            ImGui::BeginDisabled(parentNode && parentNode->children.back().get() == this);
+            ImGui::Text("splitDir");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputDirectValEnum(&splitDir, InputDirectVal_Modified, ctx);
+            ImGui::EndDisabled();
+            break;
+        case 2:
+            ImGui::BeginDisabled(parentNode && parentNode->children.back().get() == this);
+            ImGui::Text("splitRatio");
+            ImGui::TableNextColumn();
+            ImGui::BeginDisabled(splitDir == ImGuiDir_None);
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = splitRatio != Defaults().splitRatio ? InputBindable_Modified : 0;
+            changed = InputBindable(&splitRatio, fl, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("splitRatio", &splitRatio, ctx);
+            ImGui::EndDisabled();
+            ImGui::EndDisabled();
+            break;
+        case 3:
+        {
+            ImGui::BeginDisabled(children.size());
+            ImGui::Text("labels");
+            ImGui::TableNextColumn();
+            ImGui::PushFont(!ImRad::IsCurrentItemDisabled() && !labels.empty() ? ctx.pgbFont : ctx.pgFont);
+            size_t n = labels.empty() ? 0 : stx::count(*labels.access(), '\n') + 1;
+            std::string label;
+            if (!labels.empty())
+                label = "[" + std::to_string(n) + "]";
+            else if (!ImRad::IsCurrentItemDisabled())
+                label = "...";
+            if (ImRad::Selectable(label.c_str(), false, 0, { -ImGui::GetFrameHeight(), 0 }))
+            {
+                changed = true;
+                comboDlg.title = "Window Names";
+                comboDlg.value = labels;
+                comboDlg.font = nullptr;
+                comboDlg.OpenPopup([this](ImRad::ModalResult) {
+                    *labels.access() = Trim(comboDlg.value);
+                    });
+            }
+            ImGui::PopFont();
+            ImGui::EndDisabled();
+            break;
+        }
+        }
     }
+    else {
+        return Widget::PropertyUI(cat, i, ctx);
     }
     return changed;
 }

@@ -1,0 +1,4 @@
+[target.'cfg(target_vendor = "apple")']
+rustflags = [
+  "-C", "link-arg=-Wl,-install_name,@rpath/libaccesskit.dylib",
+]

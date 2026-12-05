@@ -314,12 +314,15 @@ inline bool InputDirectValEnum(direct_val<T, true>* val, int fl, UIContext& ctx)
     std::string id = "##" + std::to_string((uint64_t)val);
     std::string value = val->get_id();
     size_t pre = 0;
-    if (!value.compare(0, 5, "ImGui") || !value.compare(0, 5, "ImRad")) {
+    if (starts_with(value, "ImGui") || starts_with(value, "ImRad")) {
         pre = value.find("_");
         if (pre != std::string::npos && pre + 1 < value.size())
             ++pre;
         else
             pre = 0;
+    }
+    else if (starts_with(value, "ACCESSKIT_ROLE_")) {
+        pre = 15;
     }
     ImGui::PushFont(!ImRad::IsCurrentItemDisabled() && (fl & InputDirectVal_Modified) ?
         ctx.pgbFont : ctx.pgFont);
@@ -337,6 +340,9 @@ inline bool InputDirectValEnum(direct_val<T, true>* val, int fl, UIContext& ctx)
                     ++pre;
                 else
                     pre = 0;
+            }
+            else if (starts_with(value, "ACCESSKIT_ROLE_")) {
+                pre = 15;
             }
             if (ImGui::Selectable(item.first.c_str() + pre, *val->access() == item.second))
                 *val->access() = item.second;

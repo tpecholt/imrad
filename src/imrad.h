@@ -13,11 +13,13 @@ before you include this file in *one* C++ file to create implementation.
 
 #include <string>
 #include <vector>
-#include <functional> //for ModalPopup callback
+#include <functional> //ModalPopup callback
 #include <type_traits> //FormatFallback
 #include <map>
+#include <unordered_map> //AccessKit
+#include <variant> //AccessKit
 #include <imgui.h>
-#include <misc/cpp/imgui_stdlib.h> //for ImGui::Input(string)
+#include <misc/cpp/imgui_stdlib.h> //ImGui::Input(string)
 
 #ifdef _MSVC_LANG
 // in MSVC __cplusplus is not reilable unless /Zc:__cplusplus is given
@@ -32,9 +34,180 @@ before you include this file in *one* C++ file to create implementation.
 #include <format>
 #endif
 
-#define IMRAD_INPUTTEXT_EVENT(clazz, member) \
-    [](ImGuiInputTextCallbackData* data) { return ((clazz*)data->UserData)->member(*data); }, this
+#ifdef IMRAD_WITH_ACCESS_KIT
+#include <accesskit.h>
+#else
+// Generated code with accessibility should still compile without IMRAD_WITH_ACCESS_KIT
+// Define basic types used in struct AccessKit here
 
+using accesskit_node_id = uint64_t;
+
+enum accesskit_action {
+    ACCESSKIT_ACTION_CLICK,
+    ACCESSKIT_ACTION_FOCUS,
+    ACCESSKIT_ACTION_BLUR,
+    ACCESSKIT_ACTION_COLLAPSE,
+    ACCESSKIT_ACTION_EXPAND,
+    ACCESSKIT_ACTION_CUSTOM_ACTION,
+    ACCESSKIT_ACTION_DECREMENT,
+    ACCESSKIT_ACTION_INCREMENT,
+    ACCESSKIT_ACTION_HIDE_TOOLTIP,
+    ACCESSKIT_ACTION_SHOW_TOOLTIP,
+    ACCESSKIT_ACTION_REPLACE_SELECTED_TEXT,
+    ACCESSKIT_ACTION_SCROLL_DOWN,
+    ACCESSKIT_ACTION_SCROLL_LEFT,
+    ACCESSKIT_ACTION_SCROLL_RIGHT,
+    ACCESSKIT_ACTION_SCROLL_UP,
+    ACCESSKIT_ACTION_SCROLL_INTO_VIEW,
+    ACCESSKIT_ACTION_SCROLL_TO_POINT,
+    ACCESSKIT_ACTION_SET_SCROLL_OFFSET,
+    ACCESSKIT_ACTION_SET_TEXT_SELECTION,
+    ACCESSKIT_ACTION_SET_SEQUENTIAL_FOCUS_NAVIGATION_STARTING_POINT,
+    ACCESSKIT_ACTION_SET_VALUE,
+    ACCESSKIT_ACTION_SHOW_CONTEXT_MENU,
+};
+
+enum accesskit_role {
+    ACCESSKIT_ROLE_UNKNOWN,
+    ACCESSKIT_ROLE_TEXT_RUN,
+    ACCESSKIT_ROLE_CELL,
+    ACCESSKIT_ROLE_LABEL,
+    ACCESSKIT_ROLE_IMAGE,
+    ACCESSKIT_ROLE_LINK,
+    ACCESSKIT_ROLE_ROW,
+    ACCESSKIT_ROLE_LIST_ITEM,
+    ACCESSKIT_ROLE_LIST_MARKER,
+    ACCESSKIT_ROLE_TREE_ITEM,
+    ACCESSKIT_ROLE_LIST_BOX_OPTION,
+    ACCESSKIT_ROLE_MENU_ITEM,
+    ACCESSKIT_ROLE_MENU_LIST_OPTION,
+    ACCESSKIT_ROLE_PARAGRAPH,
+    ACCESSKIT_ROLE_GENERIC_CONTAINER,
+    ACCESSKIT_ROLE_CHECK_BOX,
+    ACCESSKIT_ROLE_RADIO_BUTTON,
+    ACCESSKIT_ROLE_TEXT_INPUT,
+    ACCESSKIT_ROLE_BUTTON,
+    ACCESSKIT_ROLE_DEFAULT_BUTTON,
+    ACCESSKIT_ROLE_PANE,
+    ACCESSKIT_ROLE_ROW_HEADER,
+    ACCESSKIT_ROLE_COLUMN_HEADER,
+    ACCESSKIT_ROLE_ROW_GROUP,
+    ACCESSKIT_ROLE_LIST,
+    ACCESSKIT_ROLE_TABLE,
+    ACCESSKIT_ROLE_LAYOUT_TABLE_CELL,
+    ACCESSKIT_ROLE_LAYOUT_TABLE_ROW,
+    ACCESSKIT_ROLE_LAYOUT_TABLE,
+    ACCESSKIT_ROLE_SWITCH,
+    ACCESSKIT_ROLE_MENU,
+    ACCESSKIT_ROLE_MULTILINE_TEXT_INPUT,
+    ACCESSKIT_ROLE_SEARCH_INPUT,
+    ACCESSKIT_ROLE_DATE_INPUT,
+    ACCESSKIT_ROLE_DATE_TIME_INPUT,
+    ACCESSKIT_ROLE_WEEK_INPUT,
+    ACCESSKIT_ROLE_MONTH_INPUT,
+    ACCESSKIT_ROLE_TIME_INPUT,
+    ACCESSKIT_ROLE_EMAIL_INPUT,
+    ACCESSKIT_ROLE_NUMBER_INPUT,
+    ACCESSKIT_ROLE_PASSWORD_INPUT,
+    ACCESSKIT_ROLE_PHONE_NUMBER_INPUT,
+    ACCESSKIT_ROLE_URL_INPUT,
+    ACCESSKIT_ROLE_ABBR,
+    ACCESSKIT_ROLE_ALERT,
+    ACCESSKIT_ROLE_ALERT_DIALOG,
+    ACCESSKIT_ROLE_APPLICATION,
+    ACCESSKIT_ROLE_ARTICLE,
+    ACCESSKIT_ROLE_AUDIO,
+    ACCESSKIT_ROLE_BANNER,
+    ACCESSKIT_ROLE_BLOCKQUOTE,
+    ACCESSKIT_ROLE_CANVAS,
+    ACCESSKIT_ROLE_CAPTION,
+    ACCESSKIT_ROLE_CARET,
+    ACCESSKIT_ROLE_CODE,
+    ACCESSKIT_ROLE_COLOR_WELL,
+    ACCESSKIT_ROLE_COMBO_BOX,
+    ACCESSKIT_ROLE_EDITABLE_COMBO_BOX,
+    ACCESSKIT_ROLE_COMPLEMENTARY,
+    ACCESSKIT_ROLE_COMMENT,
+    ACCESSKIT_ROLE_CONTENT_DELETION,
+    ACCESSKIT_ROLE_CONTENT_INSERTION,
+    ACCESSKIT_ROLE_CONTENT_INFO,
+    ACCESSKIT_ROLE_DEFINITION,
+    ACCESSKIT_ROLE_DESCRIPTION_LIST,
+    ACCESSKIT_ROLE_DETAILS,
+    ACCESSKIT_ROLE_DIALOG,
+    ACCESSKIT_ROLE_DISCLOSURE_TRIANGLE,
+    ACCESSKIT_ROLE_DOCUMENT,
+    ACCESSKIT_ROLE_EMBEDDED_OBJECT,
+    ACCESSKIT_ROLE_EMPHASIS,
+    ACCESSKIT_ROLE_FEED,
+    ACCESSKIT_ROLE_FIGURE_CAPTION,
+    ACCESSKIT_ROLE_FIGURE,
+    ACCESSKIT_ROLE_FOOTER,
+    ACCESSKIT_ROLE_FORM,
+    ACCESSKIT_ROLE_GRID,
+    ACCESSKIT_ROLE_GRID_CELL,
+    ACCESSKIT_ROLE_GROUP,
+    ACCESSKIT_ROLE_HEADER,
+    ACCESSKIT_ROLE_HEADING,
+    ACCESSKIT_ROLE_IFRAME,
+    ACCESSKIT_ROLE_IFRAME_PRESENTATIONAL,
+    ACCESSKIT_ROLE_IME_CANDIDATE,
+    ACCESSKIT_ROLE_KEYBOARD,
+    ACCESSKIT_ROLE_LEGEND,
+    ACCESSKIT_ROLE_LINE_BREAK,
+    ACCESSKIT_ROLE_LIST_BOX,
+    ACCESSKIT_ROLE_LOG,
+    ACCESSKIT_ROLE_MAIN,
+    ACCESSKIT_ROLE_MARK,
+    ACCESSKIT_ROLE_MARQUEE,
+    ACCESSKIT_ROLE_MATH,
+    ACCESSKIT_ROLE_MENU_BAR,
+    ACCESSKIT_ROLE_MENU_ITEM_CHECK_BOX,
+    ACCESSKIT_ROLE_MENU_ITEM_RADIO,
+    ACCESSKIT_ROLE_MENU_LIST_POPUP,
+    ACCESSKIT_ROLE_METER,
+    ACCESSKIT_ROLE_NAVIGATION,
+    ACCESSKIT_ROLE_NOTE,
+    ACCESSKIT_ROLE_PLUGIN_OBJECT,
+    ACCESSKIT_ROLE_PROGRESS_INDICATOR,
+    ACCESSKIT_ROLE_RADIO_GROUP,
+    ACCESSKIT_ROLE_REGION,
+    ACCESSKIT_ROLE_ROOT_WEB_AREA,
+    ACCESSKIT_ROLE_RUBY,
+    ACCESSKIT_ROLE_RUBY_ANNOTATION,
+    ACCESSKIT_ROLE_SCROLL_BAR,
+    ACCESSKIT_ROLE_SCROLL_VIEW,
+    ACCESSKIT_ROLE_SEARCH,
+    ACCESSKIT_ROLE_SECTION,
+    ACCESSKIT_ROLE_SECTION_FOOTER,
+    ACCESSKIT_ROLE_SECTION_HEADER,
+    ACCESSKIT_ROLE_SLIDER,
+    ACCESSKIT_ROLE_SPIN_BUTTON,
+    ACCESSKIT_ROLE_SPLITTER,
+    ACCESSKIT_ROLE_STATUS,
+    ACCESSKIT_ROLE_STRONG,
+    ACCESSKIT_ROLE_SUGGESTION,
+    ACCESSKIT_ROLE_SVG_ROOT,
+    ACCESSKIT_ROLE_TAB,
+    ACCESSKIT_ROLE_TAB_LIST,
+    ACCESSKIT_ROLE_TAB_PANEL,
+    ACCESSKIT_ROLE_TERM,
+    ACCESSKIT_ROLE_TIME,
+    ACCESSKIT_ROLE_TIMER,
+    ACCESSKIT_ROLE_TITLE_BAR,
+    ACCESSKIT_ROLE_TOOLBAR,
+    ACCESSKIT_ROLE_TOOLTIP,
+    ACCESSKIT_ROLE_TREE,
+    ACCESSKIT_ROLE_TREE_GRID,
+    ACCESSKIT_ROLE_VIDEO,
+    ACCESSKIT_ROLE_WEB_VIEW,
+    ACCESSKIT_ROLE_WINDOW,
+};
+
+struct accesskit_node {};
+struct accesskit_tree_update {};
+struct accesskit_action_request {};
+#endif
 
 #ifdef ANDROID
 
@@ -43,6 +216,8 @@ extern std::pair<void*, int> GetAndroidAsset(const char* filename);
 
 #endif
 
+#define IMRAD_INPUTTEXT_EVENT(clazz, member) \
+    [](ImGuiInputTextCallbackData* data) { return ((clazz*)data->UserData)->member(*data); }, this
 
 namespace ImRad
 {
@@ -139,6 +314,8 @@ struct Rect
     const ImVec4& AsVec4() const { return *(const ImVec4*)&Min.x; }
 };
 
+struct AccessKit;
+
 // UI configuration and UI feedback
 struct IOUserData
 {
@@ -151,10 +328,24 @@ struct IOUserData
     std::string activeActivity;
     std::string activeConfig;
     int animOrder = 0;
+
     //from UI
     int imeType = ImeText;
     ImGuiID longPressID = 0;
     ImGuiID suggestionInputTextID = 0;
+
+    //AccessKit
+    struct AccData {
+        bool updateAll = false;
+        accesskit_node_id focus = 0;
+        std::vector<AccessKit*> chain;
+        struct Event {
+            accesskit_action type;
+            accesskit_node_id targetId;
+            std::string value;
+        };
+        std::vector<Event> events;
+    } accData;
 
     void NewFrame(); // Call before ImGui::NewFrame
     Rect WorkRect() const;
@@ -173,9 +364,10 @@ struct CustomWidgetArgs
     const char* id;
     ImVec2 size;
 
-    CustomWidgetArgs(const char* label, const ImVec2& sz) : size(sz) {}
+    CustomWidgetArgs(const char* label, const ImVec2& sz) : id(label), size(sz) {}
 };
 
+//Animator
 struct Animator
 {
     //todo: configure
@@ -204,6 +396,7 @@ private:
     ImVec2 wsize{ 0, 0 };
 };
 
+//BoxLayout
 template <bool HORIZ>
 struct BoxLayout
 {
@@ -247,6 +440,72 @@ private:
 
 using HBox = BoxLayout<true>;
 using VBox = BoxLayout<false>;
+
+//AccessKit
+
+struct AccessKit
+{
+    static const accesskit_node_id ROOT_NODE_ID = 1;
+
+    struct Item {
+        enum Flags {
+            Disabled = 0x1,
+            ReadOnly = 0x2,
+            MixedValue = 0x4,
+            Required = 0x8,
+            HasChildren = 0x1000,
+            UserFlagsMask = 0xffff,
+        };
+        accesskit_node_id parent = 0;
+        bool changed = false;
+        bool visible = true;
+        accesskit_role role;
+        ImVec2 rmin, rmax;
+        std::string label;
+        std::string desc;
+        int flags = 0;
+        using value_type = std::variant<
+            std::monostate,
+            bool, int, float, double, std::string,
+            int*, float*, double*, std::string*
+        >;
+        value_type value;
+    };
+
+    void Begin(const char* label, const char* desc);
+    void End();
+    void BeginChild(accesskit_role role, const char* label, const char* desc);
+    void EndChild();
+    void BeginMenuBar(const char* label, const char* desc);
+    void EndMenuBar();
+    void BeginMenu(const char* label, const char* desc);
+    void EndMenu();
+    void BeginComboBox(const char* label, const char* desc, std::string* value, int flags = 0);
+    void EndComboBox();
+    void SetComboBox(const char* label, const char* desc, std::string* value, const std::vector<std::string>& items);
+    void SetRadioButton(const char* label, const char* desc, const char* groupLabel, bool value, int flags = 0);
+    auto SetItem(accesskit_role role, const char* label, const char* desc, Item::value_type&& value = {}, int flags = 0) -> accesskit_node_id;
+
+    static auto UpdateIfActive(void* userdata) -> accesskit_tree_update*;
+    static auto BuildRoot(const char* label) -> std::pair<accesskit_node*, accesskit_tree_update*>;
+    static void ActionHandler(accesskit_action_request* request, void* userdata);
+    static auto ActivationHandler(void* userdata) ->accesskit_tree_update*;
+    static void DeactivationHandler(void* userdata);
+
+private:
+    void BuildUpdate(accesskit_tree_update* update, accesskit_node* root);
+    accesskit_node_id GenId();
+    accesskit_node_id DoSetItem(accesskit_node_id id, accesskit_role role, const char* label, const char* desc, Item::value_type&& value, int flags, const ImVec2& rmin, const ImVec2& rmax);
+    static std::string GetValueStr(const Item& it);
+    static double GetValueNumeric(const Item& it);
+    static accesskit_node* BuildNode(const Item& it);
+
+    accesskit_node_id thisNodeId = 0;
+    accesskit_node_id curParent = 0;
+    accesskit_node_id curRadioGroup = 0;
+    int idCounter = 0;
+    std::unordered_map<accesskit_node_id, Item> items;
+};
 
 //------------------------------------------------------------------------
 
@@ -561,6 +820,10 @@ void IOUserData::NewFrame()
         imeType = ImeNone;
     if (!ImGui::IsMouseDown(ImGuiMouseButton_Left))
         longPressID = 0;
+#ifdef IMRAD_WITH_ACCESS_KIT
+    accData.chain.clear();
+    accData.focus = AccessKit::ROOT_NODE_ID;
+#endif
 }
 
 Rect IOUserData::WorkRect() const
@@ -1995,6 +2258,656 @@ const char* Translate(const char* context, const char* text, const char* plural,
 #else
     return n ? plural : text;
 #endif
+}
+
+template<class... Ts>
+struct overloaded : Ts... { using Ts::operator()...; };
+// Deduction guide (required in C++17; automatic for aggregates in C++20)
+template<class... Ts>
+overloaded(Ts...) -> overloaded<Ts...>;
+
+bool IsEqual(const ImVec2& a, const ImVec2& b)
+{
+    const double eps = 1e-5;
+    return std::abs(a.x - b.x) < eps && std::abs(a.y - b.y) < eps;
+}
+
+void AccessKit::Begin(const char* label_, const char* desc)
+{
+#ifdef IMRAD_WITH_ACCESS_KIT
+    auto& chain = GetUserData().accData.chain;
+    if (std::find(chain.begin(), chain.end(), this) != chain.end())
+        IM_ASSERT(0 && "Did you forget to call ImRaad::GetUserData().NewFrame() ?");
+    else
+        chain.push_back(this);
+
+    idCounter = 1024;
+    for (auto& [id, it] : items) {
+        it.changed = false;
+        it.visible = false;
+    }
+
+    const auto* window = ImGui::GetCurrentWindow();
+    std::string label = label_;
+    size_t i = label.find("##");
+    if (i != std::string::npos && i)
+        label.resize(i);
+    thisNodeId = curParent = window->ID;
+    curRadioGroup = 0;
+    ImVec2 rmin = ImGui::GetWindowPos();
+    ImVec2 rmax{ rmin.x + ImGui::GetWindowSize().x, rmin.y + ImGui::GetWindowSize().y };
+    Item& it = items[thisNodeId];
+    it.changed = !IsEqual(rmin, it.rmin) || !IsEqual(rmax, it.rmax) ||
+        label != it.label || desc != it.desc;
+    it.visible = true;
+    it.parent = ROOT_NODE_ID;
+    it.role =
+        (window->Flags & ImGuiWindowFlags_Modal) ? ACCESSKIT_ROLE_DIALOG :
+        ACCESSKIT_ROLE_WINDOW;
+    it.rmin = rmin;
+    it.rmax = rmax;
+    it.label = label;
+    it.desc = desc;
+
+    if (window->TitleBarHeight) {
+        accesskit_node_id titleBarId = thisNodeId | (1ULL << 32);
+        DoSetItem(titleBarId, ACCESSKIT_ROLE_TITLE_BAR, "Title bar", "", {}, 0, window->TitleBarRect().Min, window->TitleBarRect().Max);
+    }
+#endif
+}
+
+void AccessKit::End()
+{
+#ifdef IMRAD_WITH_ACCESS_KIT
+    curParent = 0;
+#endif
+}
+
+void AccessKit::BeginChild(accesskit_role role, const char* label, const char* desc)
+{
+#ifdef IMRAD_WITH_ACCESS_KIT
+    const auto* window = ImGui::GetCurrentWindow();
+    bool disabled = ImRad::IsCurrentItemDisabled();
+    ImVec2 rmin = ImGui::GetWindowPos();
+    ImVec2 rmax{ rmin.x + ImGui::GetWindowSize().x, rmin.y + ImGui::GetWindowSize().y };
+    curParent = DoSetItem(window->ID, role, label, desc, {}, 0, rmin, rmax);
+#endif
+}
+
+void AccessKit::EndChild()
+{
+#ifdef IMRAD_WITH_ACCESS_KIT
+    const auto* window = ImGui::GetCurrentWindow();
+    curParent = window->ParentWindow->ID;
+#endif
+}
+
+void AccessKit::BeginMenuBar(const char* label, const char* desc)
+{
+#ifdef IMRAD_WITH_ACCESS_KIT
+    const auto* window = ImGui::GetCurrentWindow();
+    curParent = DoSetItem(GenId(), ACCESSKIT_ROLE_MENU_BAR, label, desc, {}, 0, window->MenuBarRect().Min, window->MenuBarRect().Max);
+#endif
+}
+
+void AccessKit::EndMenuBar()
+{
+#ifdef IMRAD_WITH_ACCESS_KIT
+    const auto* window = ImGui::GetCurrentWindow();
+    curParent = window->ID;
+#endif
+}
+
+void AccessKit::BeginMenu(const char* label, const char* desc)
+{
+#ifdef IMRAD_WITH_ACCESS_KIT
+    curParent = SetItem(ACCESSKIT_ROLE_MENU_ITEM, label, desc);
+#endif
+}
+
+void AccessKit::EndMenu()
+{
+#ifdef IMRAD_WITH_ACCESS_KIT
+    const auto* window = ImGui::GetCurrentWindow();
+    curParent = window->ID;
+#endif
+}
+
+void AccessKit::BeginComboBox(const char* label, const char* desc, std::string* value, int flags)
+{
+#ifdef IMRAD_WITH_ACCESS_KIT
+    curParent = SetItem(ACCESSKIT_ROLE_COMBO_BOX, label, desc, value);
+    curParent = DoSetItem(GenId(), ACCESSKIT_ROLE_LIST_BOX, "", "", {}, flags, {FLT_MAX, FLT_MAX}, {-FLT_MAX, -FLT_MAX});
+#endif
+}
+
+void AccessKit::EndComboBox()
+{
+#ifdef IMRAD_WITH_ACCESS_KIT
+    const auto* parent = &items[curParent];
+    if (parent->role == ACCESSKIT_ROLE_LIST_BOX) {
+        curParent = parent->parent;
+        parent = &items[curParent];
+    }
+    if (parent->role == ACCESSKIT_ROLE_COMBO_BOX)
+        curParent = parent->parent;
+#endif
+}
+
+void AccessKit::SetComboBox(const char* label, const char* desc, std::string* value, const std::vector<std::string>& items)
+{
+#ifdef IMRAD_WITH_ACCESS_KIT
+    ImGuiID popupId = ImHashStr("##ComboPopup", 0, ImGui::GetItemID());
+    ImGuiWindow* window = nullptr;
+    if (ImGui::IsPopupOpen(popupId, ImGuiPopupFlags_None)) {
+        ImGuiContext& g = *GImGui;
+        for (int i = 0; i < g.OpenPopupStack.Size; i++) {
+            const ImGuiPopupData& pd = g.OpenPopupStack[i];
+            if (pd.PopupId == popupId && pd.Window) {
+                window = pd.Window;
+                break;
+            }
+        }
+    }
+    if (!window) {
+        SetItem(ACCESSKIT_ROLE_COMBO_BOX, label, desc, value);
+        return;
+    }
+
+    BeginComboBox(label, desc, value);
+    float sp2 = 0.5f * ImGui::GetStyle().ItemSpacing.y;
+    float h = ImGui::GetFontSize() + ImGui::GetStyle().ItemSpacing.y;
+    float rminx = window->WorkRect.Min.x;
+    float rmaxx = window->WorkRect.Max.x;
+    for (size_t i = 0; i < items.size(); ++i) {
+        ImGuiID id = window->GetID(items[i].c_str());
+        float y = window->WorkRect.Min.y + i * h - sp2 - window->Scroll.y;
+        DoSetItem(id, ACCESSKIT_ROLE_LIST_BOX_OPTION, items[i].c_str(), "", {}, 0, ImVec2{rminx, y}, ImVec2{rmaxx, y + h});
+    }
+    EndComboBox();
+#endif
+}
+
+void AccessKit::SetRadioButton(const char* label, const char* desc, const char* groupLabel, bool value, int flags)
+{
+#ifdef IMRAD_WITH_ACCESS_KIT
+    if (!curRadioGroup || items[curRadioGroup].label != groupLabel)
+        curRadioGroup = DoSetItem(GenId(), ACCESSKIT_ROLE_RADIO_GROUP, groupLabel, "", {}, 0, {FLT_MAX, FLT_MAX}, {-FLT_MAX, -FLT_MAX});
+    SetItem(ACCESSKIT_ROLE_RADIO_BUTTON, label, desc, value, flags);
+#endif
+}
+
+//template <class T = std::monostate>
+accesskit_node_id AccessKit::SetItem(accesskit_role role, const char* label, const char* desc, Item::value_type&& value, int flags)
+{
+#ifndef IMRAD_WITH_ACCESS_KIT
+    return 0;
+#else
+    auto& accData = GetUserData().accData;
+    accesskit_node_id id = ImGui::GetItemID();
+    auto ev = std::find_if(accData.events.begin(), accData.events.end(), [id](const auto& ev) {
+        return ev.type == ACCESSKIT_ACTION_FOCUS && ev.targetId == id;
+        });
+    if (ev != accData.events.end()) {
+        //ImGui::SetKeyboardFocusHere(-1); sets Input to active which prevents modifications of variable externally
+        //so use SetFocusID instead
+        ImGui::SetFocusID((ImGuiID)id, ImGui::GetCurrentWindow());
+        accData.events.erase(ev);
+    }
+
+    if (!id)
+        id = GenId();
+    if (ImGui::IsItemFocused()) //asking here assures focused item is registered
+        accData.focus = id;
+    if (ImRad::IsCurrentItemDisabled())
+        flags |= Item::Disabled;
+    ImVec2 rmin = ImGui::GetItemRectMin();
+    ImVec2 rmax = ImGui::GetItemRectMax();
+    DoSetItem(id, role, label, desc, std::move(value), flags, rmin, rmax);
+
+    ev = std::find_if(accData.events.begin(), accData.events.end(), [id](const auto& ev) {
+        return (ev.type == ACCESSKIT_ACTION_CLICK ||
+            ev.type == ACCESSKIT_ACTION_EXPAND ||
+            ev.type == ACCESSKIT_ACTION_COLLAPSE) &&
+            ev.targetId == id;
+        });
+    if (ev != accData.events.end()) {
+        ImGui::GetIO().AddMousePosEvent((rmin.x + rmax.x) / 2, (rmin.y + rmax.y) / 2);
+        ImGui::GetIO().AddMouseButtonEvent(ImGuiMouseButton_Left, true);
+        ImGui::GetIO().AddMouseButtonEvent(ImGuiMouseButton_Left, false);
+        accData.events.erase(ev);
+    }
+    ev = std::find_if(accData.events.begin(), accData.events.end(), [id](const auto& ev) {
+        return ev.type == ACCESSKIT_ACTION_SET_VALUE && ev.targetId == id;
+        });
+    if (ev != accData.events.end()) {
+        //need to clear active state to be able to persist the change
+        if (ImGui::GetActiveID() == id)
+            ImGui::ClearActiveID();
+        const Item& it = items[id];
+        std::visit(overloaded{
+            [&](int* ptr) { *ptr = std::stoi(ev->value); },
+            [&](float* ptr) { *ptr = std::stof(ev->value); },
+            [&](double* ptr) { *ptr = std::stod(ev->value); },
+            [&](std::string* ptr) { *ptr = ev->value; },
+            [](auto&&) {}
+            }, it.value);
+        accData.events.erase(ev);
+    }
+
+    return id;
+#endif
+}
+
+void AccessKit::BuildUpdate(accesskit_tree_update* update, accesskit_node* root)
+{
+#ifdef IMRAD_WITH_ACCESS_KIT
+    const auto& accData = GetUserData().accData;
+    //detect hidden items
+    std::vector<accesskit_node_id> removeIds;
+    for (auto& [id, it] : items) {
+        if (!it.visible) {
+            removeIds.push_back(id);
+            accesskit_node_id parentId = it.parent;
+            while (parentId != ROOT_NODE_ID) {
+                Item& itp = items[parentId];
+                itp.changed = true;
+                parentId = itp.parent;
+            }
+        }
+        else if (accData.updateAll) {
+            it.changed = true;
+        }
+    }
+    //send changed items
+    struct ParentData {
+        accesskit_node* node = nullptr;
+        std::vector<std::pair<accesskit_role, accesskit_node_id>> children;
+    };
+    std::unordered_map<accesskit_node_id, ParentData> parents;
+    parents[ROOT_NODE_ID].node = root;
+    for (const auto& [id, it] : items) {
+        if (parents.count(id)) //already processed
+            continue;
+        if (!it.visible)
+            continue;
+
+        //add to the parent
+        if (it.parent == ROOT_NODE_ID) {
+            //accesskit_node_push_child(root, id); //root is always updated
+            parents[ROOT_NODE_ID].children.push_back({ it.role, id });
+        }
+        else if (it.changed || items[it.parent].changed || parents.count(it.parent)) {
+            //accesskit_node* pnode = parents[it.parent].node;
+            if (!parents.count(it.parent)) {
+                accesskit_node_id parentId = it.parent;
+                accesskit_node_id prevParentId = 0;
+                accesskit_role prevParentRole;
+                while (parentId != ROOT_NODE_ID && !parents[parentId].node) {
+                    const Item& itp = items[parentId];
+                    //assert(itp.changed);
+                    ParentData& par = parents[parentId];
+                    par.node = BuildNode(itp);
+                    if (prevParentId)
+                        //accesskit_node_push_child(pnode, prevParentId);
+                        par.children.push_back({ prevParentRole, prevParentId });
+                    prevParentId = parentId;
+                    prevParentRole = itp.role;
+                    parentId = itp.parent;
+                }
+                ParentData& par = parents[parentId];
+                par.children.push_back({ prevParentRole, prevParentId });
+                /*if (parentId == ROOT_NODE_ID)
+                    accesskit_node_push_child(root, prevParentId);
+                else
+                    accesskit_node_push_child(parents[parentId], prevParentId);
+                pnode = parents[it.parent];*/
+            }
+            parents[it.parent].children.push_back({ it.role, id });
+            //accesskit_node_push_child(pnode, id);
+        }
+
+        //build node
+        if (it.changed) {
+            accesskit_node* node = BuildNode(it);
+            if (id == thisNodeId ||
+                it.role == ACCESSKIT_ROLE_PANE ||
+                it.role == ACCESSKIT_ROLE_MENU_BAR ||
+                it.role == ACCESSKIT_ROLE_MENU ||
+                it.role == ACCESSKIT_ROLE_TOOLBAR ||
+                it.role == ACCESSKIT_ROLE_RADIO_GROUP ||
+                it.role == ACCESSKIT_ROLE_COMBO_BOX ||
+                it.role == ACCESSKIT_ROLE_EDITABLE_COMBO_BOX ||
+                it.role == ACCESSKIT_ROLE_LIST_BOX ||
+                (it.role == ACCESSKIT_ROLE_MENU_ITEM && (it.flags & Item::HasChildren)))
+            {
+                parents[id].node = node; //push later when all children are filled
+            }
+            else {
+                accesskit_tree_update_push_node(update, id, node);
+            }
+        }
+    }
+    for (auto id : removeIds) {
+        items.erase(id);
+    }
+    //push parents after all children all filled
+    for (const auto& [id, par] : parents) {
+        for (const auto& ch : par.children) {
+            if (ch.first != ACCESSKIT_ROLE_MENU && ch.first != ACCESSKIT_ROLE_MENU_BAR)
+                accesskit_node_push_child(par.node, ch.second);
+        }
+        //menus should go last so they get priority in hit testing over items behind it
+        for (const auto& ch : par.children) {
+            if (ch.first == ACCESSKIT_ROLE_MENU || ch.first == ACCESSKIT_ROLE_MENU_BAR)
+                accesskit_node_push_child(par.node, ch.second);
+        }
+        if (id != ROOT_NODE_ID)
+            accesskit_tree_update_push_node(update, id, par.node);
+    }
+#endif
+}
+
+accesskit_node_id AccessKit::GenId()
+{
+#ifndef IMRAD_WITH_ACCESS_KIT
+    return 0;
+#else
+    auto* window = ImGui::GetCurrentWindow();
+    accesskit_node_id id = window->ID | ((uint64_t)idCounter << 32);
+    ++idCounter;
+    return id;
+#endif
+}
+
+accesskit_node_id AccessKit::DoSetItem(accesskit_node_id id, accesskit_role role, const char* label_, const char* desc, Item::value_type&& value, int flags, const ImVec2& rmin, const ImVec2& rmax)
+{
+#ifndef IMRAD_WITH_ACCESS_KIT
+    return 0;
+#else
+    accesskit_node_id parent =
+        role == ACCESSKIT_ROLE_RADIO_BUTTON ? curRadioGroup :
+        curParent;
+    std::string_view labelsv = label_;
+    size_t i = labelsv.find("##");
+    std::string label(labelsv.substr(0, i));
+    if (label == "" && i != std::string::npos) {
+        label = i + 2 < labelsv.size() && labelsv[i + 2] == '#' ? labelsv.substr(i + 3) : labelsv.substr(i + 2);
+    }
+
+    Item& it = items[id];
+    it.changed = parent != it.parent || role != it.role ||
+        label != it.label;
+    if (Item::value_type(value) != it.value)
+        it.changed = true;
+    if ((flags & Item::UserFlagsMask) != (it.flags & Item::UserFlagsMask))
+        it.changed = true;
+    if (rmin.x < rmax.x && (!IsEqual(rmin, it.rmin) || !IsEqual(rmax, it.rmax)))
+        it.changed = true;
+    it.visible = true;
+    it.parent = parent;
+    it.role = role;
+    it.rmin = rmin;
+    it.rmax = rmax;
+    it.label = label;
+    it.flags = flags;
+    it.value = std::move(value);
+
+    //update radio button group
+    if (role == ACCESSKIT_ROLE_RADIO_BUTTON) {
+        auto& parent = items[it.parent];
+        parent.rmin = ImMin(parent.rmin, it.rmin);
+        parent.rmax = ImMax(parent.rmax, it.rmax);
+    }
+    if (role == ACCESSKIT_ROLE_LIST_BOX_OPTION) {
+        auto& parent = items[it.parent];
+        parent.rmin = ImMin(parent.rmin, it.rmin);
+        parent.rmax = ImMax(parent.rmax, it.rmax);
+        items[parent.parent].flags |= Item::HasChildren;
+    }
+    if (role == ACCESSKIT_ROLE_MENU_ITEM) {
+        auto& parent = items[it.parent];
+        parent.flags |= Item::HasChildren;
+    }
+    //propagate change upward so all children IDs gets submitted in update
+    if (it.changed) {
+        auto parentId = it.parent;
+        while (parentId != ROOT_NODE_ID) {
+            auto& parent = items[parentId];
+            parent.changed = true;
+            parentId = parent.parent;
+        }
+    }
+
+    return id;
+#endif
+}
+
+std::string AccessKit::GetValueStr(const Item& it)
+{
+#ifndef IMRAD_WITH_ACCESS_KIT
+    return {};
+#else
+    return std::visit(overloaded{
+        [](std::monostate) { return std::string(); },
+        [](std::string* ptr) { return *ptr; },
+        [](auto* ptr) { return std::to_string(*ptr); },
+        [](const auto& val) {
+            if constexpr (std::is_same_v<std::decay_t<decltype(val)>, std::string>)
+                return val;
+            else
+                return std::to_string(val);
+        }
+        }, it.value);
+#endif
+}
+
+double AccessKit::GetValueNumeric(const Item& it)
+{
+#ifndef IMRAD_WITH_ACCESS_KIT
+    return {};
+#else
+    return std::visit(overloaded{
+        [](auto&&) { return 0.0; },
+        [](int val) { return (double)val; },
+        [](float val) { return (double)val; },
+        [](double val) { return val; },
+        [](int* val) { return (double)*val; },
+        [](float* val) { return (double)*val; },
+        [](double* val) { return *val; }
+        }, it.value);
+#endif
+}
+
+std::pair<accesskit_node*, accesskit_tree_update*>
+AccessKit::BuildRoot(const char* label)
+{
+#ifndef IMRAD_WITH_ACCESS_KIT
+    return { nullptr, nullptr };
+#else
+    accesskit_node* root = accesskit_node_new(ACCESSKIT_ROLE_WINDOW);
+    accesskit_vec2 inset = {};
+    accesskit_node_set_transform(
+        root, accesskit_affine_mul(accesskit_affine_translate(inset),
+            accesskit_affine_scale(1.0)));
+    accesskit_node_set_label(root, label);
+    accesskit_tree_update* update = accesskit_tree_update_with_capacity_and_focus(10, GetUserData().accData.focus);
+    accesskit_tree_info* tree = accesskit_tree_info_new(ROOT_NODE_ID);
+    accesskit_tree_info_set_toolkit_name(tree, "imrad");
+    accesskit_tree_update_set_tree_info(update, tree);
+    return { root, update };
+#endif
+}
+
+accesskit_node* AccessKit::BuildNode(const Item& it)
+{
+#ifndef IMRAD_WITH_ACCESS_KIT
+    return nullptr;
+#else
+    accesskit_node* node = accesskit_node_new(it.role);
+    accesskit_rect rect{ it.rmin.x, it.rmin.y, it.rmax.x, it.rmax.y };
+    if (it.role != ACCESSKIT_ROLE_LIST_BOX) //todo
+        accesskit_node_set_bounds(node, rect);
+    if (it.flags & Item::Disabled)
+        accesskit_node_set_disabled(node);
+    if (it.flags & Item::ReadOnly)
+        accesskit_node_set_read_only(node);
+    if (it.flags & Item::Required)
+        accesskit_node_set_required(node);
+    //accesskit_node_set_description(node, );
+
+    switch (it.role) {
+    case ACCESSKIT_ROLE_WINDOW:
+    case ACCESSKIT_ROLE_DIALOG:
+    case ACCESSKIT_ROLE_ALERT_DIALOG:
+        accesskit_node_set_label(node, it.label.c_str());
+        if (it.role != ACCESSKIT_ROLE_WINDOW)
+            accesskit_node_set_modal(node);
+        break;
+    case ACCESSKIT_ROLE_TITLE_BAR:
+    case ACCESSKIT_ROLE_MENU_BAR:
+    case ACCESSKIT_ROLE_TOOLBAR:
+    case ACCESSKIT_ROLE_PANE:
+        accesskit_node_set_label(node, it.label.c_str());
+        break;
+    case ACCESSKIT_ROLE_MENU_ITEM:
+    case ACCESSKIT_ROLE_MENU_ITEM_CHECK_BOX:
+        accesskit_node_set_label(node, it.label.c_str());
+        if (std::holds_alternative<bool>(it.value)) {
+            accesskit_node_set_toggled(node,
+                std::get<bool>(it.value) ? accesskit_toggled::ACCESSKIT_TOGGLED_TRUE :
+                accesskit_toggled::ACCESSKIT_TOGGLED_FALSE
+            );
+        }
+        //accesskit_node_set_keyboard_shortcut(node, );
+        accesskit_node_add_action(node, ACCESSKIT_ACTION_FOCUS);
+        accesskit_node_add_action(node, ACCESSKIT_ACTION_CLICK);
+        break;
+    case ACCESSKIT_ROLE_LABEL:
+        accesskit_node_set_value(node, it.label.c_str());
+        break;
+    case ACCESSKIT_ROLE_BUTTON:
+    case ACCESSKIT_ROLE_DEFAULT_BUTTON:
+        accesskit_node_set_label(node, it.label.c_str());
+        accesskit_node_add_action(node, ACCESSKIT_ACTION_FOCUS);
+        accesskit_node_add_action(node, ACCESSKIT_ACTION_CLICK);
+        break;
+    case ACCESSKIT_ROLE_TEXT_INPUT:
+    case ACCESSKIT_ROLE_MULTILINE_TEXT_INPUT:
+    case ACCESSKIT_ROLE_PASSWORD_INPUT:
+    case ACCESSKIT_ROLE_EMAIL_INPUT:
+    case ACCESSKIT_ROLE_PHONE_NUMBER_INPUT:
+    case ACCESSKIT_ROLE_SEARCH_INPUT:
+        accesskit_node_set_label(node, it.label.c_str());
+        accesskit_node_set_value(node, GetValueStr(it).c_str());
+        //accesskit_node_set_text_selection(node, accesskit_text_selection{});
+        //accesskit_node_set_font_family
+        //accesskit_node_set_font_size
+        //accesskit_node_set_font_weight
+        //accesskit_node_set_foreground_color
+        accesskit_node_add_action(node, ACCESSKIT_ACTION_FOCUS);
+        accesskit_node_add_action(node, ACCESSKIT_ACTION_SET_VALUE);
+        accesskit_node_add_action(node, ACCESSKIT_ACTION_REPLACE_SELECTED_TEXT);
+        break;
+    case ACCESSKIT_ROLE_NUMBER_INPUT:
+        accesskit_node_set_label(node, it.label.c_str());
+        accesskit_node_set_numeric_value(node, GetValueNumeric(it));
+        //accesskit_node_set_text_selection(node, accesskit_text_selection{});
+        //accesskit_node_set_font_family
+        //accesskit_node_set_font_size
+        //accesskit_node_set_font_weight
+        //accesskit_node_set_foreground_color
+        accesskit_node_add_action(node, ACCESSKIT_ACTION_FOCUS);
+        accesskit_node_add_action(node, ACCESSKIT_ACTION_SET_VALUE);
+        accesskit_node_add_action(node, ACCESSKIT_ACTION_REPLACE_SELECTED_TEXT);
+        break;
+    case ACCESSKIT_ROLE_CHECK_BOX:
+    case ACCESSKIT_ROLE_RADIO_BUTTON:
+        accesskit_node_set_label(node, it.label.c_str());
+        if (it.flags & Item::MixedValue)
+            accesskit_node_set_toggled(node, accesskit_toggled::ACCESSKIT_TOGGLED_MIXED);
+        else if (std::holds_alternative<bool>(it.value) && std::get<bool>(it.value))
+            accesskit_node_set_toggled(node, accesskit_toggled::ACCESSKIT_TOGGLED_TRUE);
+        else
+            accesskit_node_set_toggled(node, accesskit_toggled::ACCESSKIT_TOGGLED_FALSE);
+        accesskit_node_add_action(node, ACCESSKIT_ACTION_CLICK);
+        break;
+    case ACCESSKIT_ROLE_RADIO_GROUP:
+        accesskit_node_set_label(node, it.label.c_str());
+        break;
+    case ACCESSKIT_ROLE_COMBO_BOX:
+    case ACCESSKIT_ROLE_EDITABLE_COMBO_BOX:
+        accesskit_node_set_label(node, it.label.c_str());
+        accesskit_node_set_value(node, GetValueStr(it).c_str());
+        accesskit_node_set_expanded(node, it.flags & Item::HasChildren);
+        //accesskit_node_set_active_descendant(node, );
+        //accesskit_node_set_has_popup(node, accesskit_has_popup::ACCESSKIT_HAS_POPUP_LISTBOX);
+        accesskit_node_add_action(node, ACCESSKIT_ACTION_FOCUS);
+        if (it.flags & Item::HasChildren)
+            accesskit_node_add_action(node, ACCESSKIT_ACTION_COLLAPSE);
+        else
+            accesskit_node_add_action(node, ACCESSKIT_ACTION_EXPAND);
+        break;
+    case ACCESSKIT_ROLE_LIST_BOX:
+        break;
+    case ACCESSKIT_ROLE_LIST_BOX_OPTION:
+        accesskit_node_set_label(node, it.label.c_str());
+        if (std::holds_alternative<bool>(it.value))
+            accesskit_node_set_selected(node, std::get<bool>(it.value));
+        accesskit_node_add_action(node, ACCESSKIT_ACTION_CLICK);
+        break;
+    }
+
+    return node;
+#endif
+}
+
+accesskit_tree_update* AccessKit::UpdateIfActive(void*)
+{
+#ifndef IMRAD_WITH_ACCESS_KIT
+    return nullptr;
+#else
+    auto [root, update] = ImRad::AccessKit::BuildRoot("TODO");
+    for (AccessKit* acc : GetUserData().accData.chain) {
+        acc->BuildUpdate(update, root);
+    }
+    accesskit_tree_update_push_node(update, ImRad::AccessKit::ROOT_NODE_ID, root);
+    GetUserData().accData.updateAll = false;
+    return update;
+#endif
+}
+
+//called by AccessKit, we send our regular update later
+//but force all changed to avoid error of unknown children
+accesskit_tree_update* AccessKit::ActivationHandler(void*)
+{
+#ifndef IMRAD_WITH_ACCESS_KIT
+    return nullptr;
+#else
+    GetUserData().accData.updateAll = true;
+    return nullptr;
+#endif
+}
+
+void AccessKit::ActionHandler(accesskit_action_request* request, void*)
+{
+#ifdef IMRAD_WITH_ACCESS_KIT
+    IOUserData::AccData::Event ev;
+    ev.type = request->action;
+    ev.targetId = request->target_node;
+    if (request->action == ACCESSKIT_ACTION_SET_VALUE) {
+        if (request->data.value.tag == ACCESSKIT_ACTION_DATA_VALUE)
+            ev.value = request->data.value.value;
+        else if (request->data.value.tag == ACCESSKIT_ACTION_DATA_NUMERIC_VALUE)
+            ev.value = std::to_string(request->data.value.numeric_value);
+    }
+    GetUserData().accData.events.push_back(std::move(ev));
+    accesskit_action_request_free(request);
+#endif
+}
+
+void AccessKit::DeactivationHandler(void*)
+{
 }
 
 } // namespace

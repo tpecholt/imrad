@@ -13,6 +13,8 @@ public:
     static const std::string_view CUR_ITEM_VAR_NAME;
     static const std::string_view HBOX_NAME;
     static const std::string_view VBOX_NAME;
+    static const std::string_view ANIM_POS;
+    static const std::string_view ACCESS_KIT;
 
     CppGen();
 
@@ -82,6 +84,7 @@ private:
     std::map<std::string, std::vector<Var>> m_fields;
     TopWindow::Kind m_kind;
     bool m_animate;
+    bool m_accessKit;
     std::string m_name, m_vname, m_hname;
     std::string ctx_workingDir;
     int ctx_importVersion;

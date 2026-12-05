@@ -98,6 +98,7 @@ int activeTab = -1;
 std::vector<std::pair<std::string, std::string>> styleNames; //name, path
 bool reloadStyle = true;
 int addInputCharacter = 0;
+PropCat lastPropCat;
 std::string lastPropName;
 std::string activeButton = "";
 std::vector<std::unique_ptr<Widget>> clipboard;
@@ -713,15 +714,16 @@ void ShowCode()
     std::ofstream fout(path);
     fout << "// NOTE: This is just a preview of the Draw() method. To see the complete code\n"
          << "// including class definition and event handlers inspect generated .h/cpp files\n\n";
-    ctx.ind = "";
-    ctx.exportPreview = true;
+    UIContext c = ctx;
+    c.ind = "";
+    c.exportPreview = true;
     const auto& file = fileTabs[activeTab];
     auto* root = file.configs[file.activeConfig].rootNode.get();
-    root->Export(fout, ctx);
+    root->Export(fout, c);
 
-    if (ctx.errors.size()) {
+    if (c.errors.size()) {
         fout << "\n// Export finished with errors:\n";
-        for (const std::string& e : ctx.errors)
+        for (const std::string& e : c.errors)
             fout << "// " << e <<  "\n";
     }
     fout.close();
@@ -1461,9 +1463,10 @@ void ToolbarUI()
     if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_S, ImGuiInputFlags_RouteGlobal))
         SaveAll();
 
-    ImGui::SameLine();
+    ImGui::SameLine(0, 2 * ImGui::GetStyle().ItemSpacing.x);
     ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
-    ImGui::SameLine();
+
+    ImGui::SameLine(0, 2 * ImGui::GetStyle().ItemSpacing.x);
     ImGui::Text("Configuration:");
     ImGui::BeginDisabled(activeTab < 0);
 
@@ -1533,17 +1536,28 @@ void ToolbarUI()
     ImGui::SameLine();
     ImGui::PushStyleColor(ImGuiCol_Button,
         ImGui::GetStyleColorVec4(ctx.showUntranslated ? ImGuiCol_ButtonActive : ImGuiCol_Button));
-    if (ImGui::Button(ICON_FA_GLOBE)) //TEXT_SLASH))
+    if (ImGui::Button(ICON_FA_LANGUAGE)) //GLOBE, TEXT_SLASH))
     {
         ctx.showUntranslated = !ctx.showUntranslated;
     }
     ImGui::PopStyleColor();
     ImGui::SetItemTooltip("%s", "Show untranslated strings");
 
+    ImGui::SameLine();
+    ImGui::PushStyleColor(ImGuiCol_Button,
+        ImGui::GetStyleColorVec4(ctx.showUnaccessible ? ImGuiCol_ButtonActive : ImGuiCol_Button));
+    if (ImGui::Button(ICON_FA_UNIVERSAL_ACCESS)) //TEXT_SLASH))
+    {
+        ctx.showUnaccessible = !ctx.showUnaccessible;
+    }
+    ImGui::PopStyleColor();
+    ImGui::SetItemTooltip("%s", "Show unaccessible widgets");
+
+    //ImGui::SameLine(0, 2 * ImGui::GetStyle().ItemSpacing.x);
+
     ImGui::SameLine(0, 2 * ImGui::GetStyle().ItemSpacing.x);
     ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
 
-    ImGui::SameLine();
     ImGui::SameLine(0, 2 * ImGui::GetStyle().ItemSpacing.x);
     bool showHelper = activeTab >= 0 &&
         ctx.selected.size() >= 1 &&
@@ -1571,7 +1585,7 @@ void ToolbarUI()
     ImGui::SameLine(0, 2 * ImGui::GetStyle().ItemSpacing.x);
     ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
 
-    ImGui::SameLine();
+    ImGui::SameLine(0, 2 * ImGui::GetStyle().ItemSpacing.x);
     if (ImGui::Button(ICON_FA_GEAR))
         OpenSettings();
     ImGui::SetItemTooltip("%s", "Settings");
@@ -1759,7 +1773,7 @@ bool BeginPropGroup(const std::string& cat, bool forceOpen, bool& forceSameRow)
         ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0,
             ImGui::ColorConvertFloat4ToU32(ImGui::GetStyleColorVec4(ImGuiCol_TableBorderLight)));
         str = std::string(1, std::toupper(cat[0])) + cat.substr(1);
-        if (str != "Appearance" && str != "Common")
+        if (str != "Accessibility" && str != "Appearance" && str != "Common")
             flags |= ImGuiTreeNodeFlags_DefaultOpen;
     }
     else
@@ -1807,18 +1821,34 @@ void EndPropGroup(const std::string& cat, bool open)
     ImGui::PopStyleVar();
 }
 
-std::vector<std::string_view> GetCat(std::string_view pname)
+std::string GetCatStr(PropCat cat)
 {
-    std::vector<std::string_view> cat;
+    switch (cat) {
+        case PropCat::Accessibility: return "Accessibility";
+        case PropCat::Appearance: return "Appearance";
+        case PropCat::Behavior: return "Behavior";
+        case PropCat::Bindings: return "Bindings";
+        case PropCat::Common: return "Common";
+        case PropCat::Layout: return "Layout";
+        case PropCat::Item: return "Item";
+        case PropCat::ItemEx: return "xxx";
+        case PropCat::DragDrop: return "DragDrop";
+        default: return "xxx";
+    }
+}
+
+std::vector<std::string> GetCat(PropCat cat, std::string_view pname)
+{
+    std::vector<std::string> cats{ GetCatStr(cat) };
     size_t i1 = 0;
-    while (1) {
+    while (true) {
         size_t i2 = pname.find_first_of(".#", i1);
         if (i2 == std::string::npos || pname[i2] == '#')
             break;
-        cat.push_back(pname.substr(i1, i2 - i1));
+        cats.emplace_back(pname.substr(i1, i2 - i1));
         i1 = i2 + 1;
     }
-    return cat;
+    return cats;
 }
 
 void PropertyRowsUI(bool pr)
@@ -1918,32 +1948,32 @@ void PropertyRowsUI(bool pr)
         //determine common properties for a selection set
         //todo: remember to clear out differing values
         //todo: combine enabled state
-        std::vector<std::string_view> pnames;
+        std::vector<std::pair<PropCat, std::string_view>> pnames;
         for (auto* node : ctx.selected)
         {
-            std::vector<std::string_view> pn;
+            std::vector<std::pair<PropCat, std::string_view>> pn;
             auto props = pr ? node->Properties() : node->Events();
             for (auto& p : props) {
                 if (ctx.selected.size() == 1 ||
                     (p.name.size() > 3 && p.name.compare(p.name.size() - 3, 3, "##1")))
                 {
-                    pn.push_back(p.name);
+                    pn.push_back({ p.category, p.name });
                 }
             }
             stx::sort(pn);
             if (node == ctx.selected[0])
                 pnames = std::move(pn);
             else {
-                std::vector<std::string_view> pres;
-                stx::set_intersection(pnames, pn, std::back_inserter(pres));
-                pnames = std::move(pres);
+                std::vector<std::pair<PropCat, std::string_view>> res;
+                stx::set_intersection(pnames, pn, std::back_inserter(res));
+                pnames = std::move(res);
             }
         }
-        std::vector<std::string_view> forceCatOpen;
+        std::vector<std::string> forceCatOpen;
         if (pr && keyPressed)
         {
-            if (stx::count(pnames, lastPropName))
-                forceCatOpen = GetCat(lastPropName);
+            if (stx::count(pnames, std::make_pair(lastPropCat, lastPropName)))
+                forceCatOpen = GetCat(lastPropCat, lastPropName);
         }
 
         //when selecting other widget of same kind from Tree, value from previous widget
@@ -1956,14 +1986,14 @@ void PropertyRowsUI(bool pr)
         auto props = pr ? ctx.selected[0]->Properties() : ctx.selected[0]->Events();
         bool copyChange = false;
         std::string pval;
-        std::vector<std::string_view> lastCat;
+        std::vector<std::string> lastCat;
         std::vector<bool> catOpen;
         for (int i = 0; i < (int)props.size(); ++i)
         {
             const auto& prop = props[i];
-            if (!stx::count(pnames, prop.name))
+            if (!stx::count(pnames, std::make_pair(prop.category, prop.name)))
                 continue;
-            std::vector<std::string_view> cat = GetCat(prop.name);
+            std::vector<std::string> cat = GetCat(prop.category, prop.name);
             bool forceSameRow = false;
             if (cat != lastCat)
             {
@@ -2002,12 +2032,15 @@ void PropertyRowsUI(bool pr)
                 ImGui::TableSetColumnIndex(0);
                 ImGui::AlignTextToFramePadding();
             }
-            bool change = pr ? ctx.selected[0]->PropertyUI(i, ctx) : ctx.selected[0]->EventUI(i, ctx);
+            bool change = pr ? ctx.selected[0]->PropertyUI(prop.category, prop.index, ctx) :
+                ctx.selected[0]->EventUI(prop.category, prop.index, ctx);
             if (change) {
                 fileTabs[activeTab].modified = true;
                 if (props[i].property) {
                     copyChange = true;
-                    lastPropName = props[i].name; //todo: set lastPropName upon input focus as well
+                    //todo: set lastPropName upon input focus as well
+                    lastPropCat = props[i].category;
+                    lastPropName = props[i].name;
                     pval = props[i].property->to_arg();
                 }
             }
@@ -2042,7 +2075,7 @@ void PropertyRowsUI(bool pr)
                 auto props = pr ? ctx.selected[i]->Properties() : ctx.selected[i]->Events();
                 for (auto& p : props)
                 {
-                    if (p.name == lastPropName)
+                    if (p.category == lastPropCat && p.name == lastPropName)
                         p.property->set_from_arg(pval);
                 }
             }

@@ -159,6 +159,7 @@ int main(int, char**)
             continue;
         }
 
+        ImRad::GetUserData().NewFrame();
         // Start the Dear ImGui frame
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplSDL3_NewFrame();

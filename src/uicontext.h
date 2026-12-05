@@ -6,6 +6,7 @@
 
 struct UINode;
 struct Widget;
+struct TopWindow;
 class CppGen;
 struct property_base;
 struct ImGuiWindow;
@@ -41,6 +42,7 @@ struct UIContext
     bool* modified = nullptr;
     std::vector<UINode*> allRoots;
     bool showUntranslated = false;
+    bool showUnaccessible = false;
     bool exportPreview = false;
 
     //snap result
@@ -60,7 +62,7 @@ struct UIContext
     int importLevel;
     int importBlockId;
     std::string userCode;
-    UINode* root = nullptr;
+    TopWindow* root = nullptr;
     ImGuiWindow* rootWin = nullptr;
     bool isAutoSize;
     ImU32 layoutHash = 0, prevLayoutHash = 0;

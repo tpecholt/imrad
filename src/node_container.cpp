@@ -52,53 +52,56 @@ Table::ColumnData::SizingPolicyString()
 std::vector<UINode::Prop>
 Table::ColumnData::Properties()
 {
-    return {
-        { "behavior.flags", &flags },
-        { "behavior.label", &label },
-        { "behavior.sizingPolicy", &sizingPolicy },
-        { "behavior.width", &width },
-        { "behavior.visible", &visible },
-    };
+    std::vector<UINode::Prop> props;
+    InsertProps(props, PropCat::Behavior, {
+        { "flags", &flags },
+        { "label", &label },
+        { "sizingPolicy", &sizingPolicy },
+        { "width", &width },
+        { "visible", &visible },
+    });
+    return props;
 }
 
-bool Table::ColumnData::PropertyUI(int i, UIContext& ctx)
+bool Table::ColumnData::PropertyUI(PropCat cat, int i, UIContext& ctx)
 {
     bool changed = false;
     int fl;
-    switch (i)
-    {
-    case 0:
-        changed = InputDirectValFlags("flags", &flags, Defaults().flags, ctx);
-        break;
-    case 1:
-        ImGui::Text("label");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&label, InputBindable_Modified, ctx);
-        break;
-    case 2:
-        ImGui::Text("sizingPolicy");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = sizingPolicy != Defaults().sizingPolicy ? InputDirectVal_Modified : 0;
-        changed = InputDirectValEnum(&sizingPolicy, fl, ctx);
-        break;
-    case 3:
-        ImGui::Text("width");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = width - Defaults().width ? InputDirectVal_Modified : 0;
-        changed = InputDirectVal(&width, fl, ctx);
-        break;
-    case 4:
-        ImGui::Text("visible");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = visible != Defaults().visible ? InputBindable_Modified : 0;
-        changed = InputBindable(&visible, InputBindable_Modified, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("visible", &visible, ctx);
-        break;
+    if (cat == PropCat::Behavior) {
+        switch (i) {
+        case 0:
+            changed = InputDirectValFlags("flags", &flags, Defaults().flags, ctx);
+            break;
+        case 1:
+            ImGui::Text("label");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&label, InputBindable_Modified, ctx);
+            break;
+        case 2:
+            ImGui::Text("sizingPolicy");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = sizingPolicy != Defaults().sizingPolicy ? InputDirectVal_Modified : 0;
+            changed = InputDirectValEnum(&sizingPolicy, fl, ctx);
+            break;
+        case 3:
+            ImGui::Text("width");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = width - Defaults().width ? InputDirectVal_Modified : 0;
+            changed = InputDirectVal(&width, fl, ctx);
+            break;
+        case 4:
+            ImGui::Text("visible");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = visible != Defaults().visible ? InputBindable_Modified : 0;
+            changed = InputBindable(&visible, InputBindable_Modified, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("visible", &visible, ctx);
+            break;
+        }
     }
     return changed;
 }
@@ -266,281 +269,295 @@ std::vector<UINode::Prop>
 Table::Properties()
 {
     auto props = Widget::Properties();
-    props.insert(props.begin(), {
-        { "appearance.headerBg", &style_headerBg },
-        { "appearance.rowBg", &style_rowBg },
-        { "appearance.rowBgAlt", &style_rowBgAlt },
-        { "appearance.childBg", &style_childBg },
-        { "appearance.borderLight", &style_borderLight },
-        { "appearance.borderStrong", &style_borderStrong },
-        { "appearance.cellPadding", &style_cellPadding },
-        { "appearance.rounding", &style_rounding },
-        { "appearance.rowHeight##table", &rowHeight },
-        { "appearance.font.summary", nullptr },
-        { "appearance.font.name", &style_fontName },
-        { "appearance.font.size", &style_fontSize },
-        { "appearance.hfont.summary", nullptr },
-        { "appearance.hfont.name", &style_headerFontName },
-        { "appearance.hfont.size", &style_headerFontSize },
-        { "behavior.flags##table", &flags },
-        { "behavior.multiSelFlags", &msflags },
-        { "behavior.columns##table", nullptr },
-        { "behavior.rowCount.limit##table", &itemCount.limit },
-        { "behavior.rowCount.reversed##table", &itemCount.reversed },
-        { "behavior.rowFilter##table", &rowFilter },
-        { "behavior.header##table", &header },
-        { "behavior.scrollFreeze.frz##table", nullptr },
-        { "behavior.scrollFreeze.x##table", &scrollFreeze_x },
-        { "behavior.scrollFreeze.y##table", &scrollFreeze_y },
-        { "behavior.scrollWhenDragging.value", &scrollWhenDragging },
-        { "behavior.scrollWhenDragging.refresh", &scrollRefreshButton },
-        { "bindings.rowIndex##1", &itemCount.index },
-        { "bindings.multiSelection##1", &mssel },
+    InsertProps(props, PropCat::Appearance, {
+        { "headerBg", &style_headerBg },
+        { "rowBg", &style_rowBg },
+        { "rowBgAlt", &style_rowBgAlt },
+        { "childBg", &style_childBg },
+        { "borderLight", &style_borderLight },
+        { "borderStrong", &style_borderStrong },
+        { "cellPadding", &style_cellPadding },
+        { "rounding", &style_rounding },
+        { "rowHeight##table", &rowHeight },
+        { "font.summary", nullptr },
+        { "font.name", &style_fontName },
+        { "font.size", &style_fontSize },
+        { "hfont.summary", nullptr },
+        { "hfont.name", &style_headerFontName },
+        { "hfont.size", &style_headerFontSize },
+        });
+    InsertProps(props, PropCat::Behavior, {
+        { "flags##table", &flags },
+        { "multiSelFlags", &msflags },
+        { "columns##table", nullptr },
+        { "rowCount.limit##table", &itemCount.limit },
+        { "rowCount.reversed##table", &itemCount.reversed },
+        { "rowFilter##table", &rowFilter },
+        { "header##table", &header },
+        { "scrollFreeze.frz##table", nullptr },
+        { "scrollFreeze.x##table", &scrollFreeze_x },
+        { "scrollFreeze.y##table", &scrollFreeze_y },
+        { "scrollWhenDragging.value", &scrollWhenDragging },
+        { "scrollWhenDragging.refresh", &scrollRefreshButton },
+        });
+    InsertProps(props, PropCat::Bindings, {
+        { "rowIndex##1", &itemCount.index },
+        { "multiSelection##1", &mssel },
         });
     return props;
 }
 
-bool Table::PropertyUI(int i, UIContext& ctx)
+bool Table::PropertyUI(PropCat cat, int i, UIContext& ctx)
 {
     bool changed = false;
     int fl;
-    switch (i)
-    {
-    case 0:
-        ImGui::Text("headerBg");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_headerBg, ImGuiCol_TableHeaderBg, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("headerBg", &style_headerBg, ctx);
-        break;
-    case 1:
-        ImGui::Text("rowBg");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_rowBg, ImGuiCol_TableRowBg, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("rowBg", &style_rowBg, ctx);
-        break;
-    case 2:
-        ImGui::Text("rowBgAlt");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_rowBgAlt, ImGuiCol_TableRowBgAlt, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("rowBgAlt", &style_rowBgAlt, ctx);
-        break;
-    case 3:
-        ImGui::Text("childBg");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_childBg, ImGuiCol_ChildBg, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("childBg", &style_childBg, ctx);
-        break;
-    case 4:
-        ImGui::Text("borderLight");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_borderLight, ImGuiCol_TableBorderLight, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("borderLight", &style_borderLight, ctx);
-        break;
-    case 5:
-        ImGui::Text("borderStrong");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_borderStrong, ImGuiCol_TableBorderStrong, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("borderStrong", &style_borderStrong, ctx);
-        break;
-    case 6:
-        ImGui::Text("cellPadding");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputDirectVal(&style_cellPadding, ctx);
-        break;
-    case 7:
-        ImGui::Text("rounding");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputDirectVal(&style_rounding, ctx);
-        break;
-    case 8:
-        ImGui::Text("rowHeight");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = rowHeight != Defaults().rowHeight ? InputBindable_Modified : 0;
-        changed = InputBindable(&rowHeight, fl, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("rowHeight", &rowHeight, ctx);
-        break;
-    case 9:
-        ImGui::Text("font");
-        ImGui::TableNextColumn();
-        TextFontInfo(ctx);
-        break;
-    case 10:
-        ImGui::Text("name");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_fontName, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("font", &style_fontName, ctx);
-        break;
-    case 11:
-        ImGui::Text("size");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_fontSize, InputBindable_ParentStr, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("font_size", &style_fontSize, ctx);
-        break;
-    case 12:
-    {
-        ImGui::Text("headerFont");
-        ImGui::TableNextColumn();
-        bool changed = style_headerFontName != Defaults().style_headerFontName ||
-            style_headerFontSize != Defaults().style_headerFontSize;
-        ::TextFontInfo(style_headerFontName, style_headerFontSize, changed, ctx);
-        break;
-    }
-    case 13:
-        ImGui::Text("name");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_headerFontName, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("header_font_name", &style_headerFontName, ctx);
-        break;
-    case 14:
-        ImGui::Text("size");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_headerFontSize, InputBindable_ParentStr, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("header_font_size", &style_headerFontSize, ctx);
-        break;
-    case 15:
-        changed = InputDirectValFlags("flags", &flags, Defaults().flags, ctx);
-        break;
-    case 16:
-        ImGui::BeginDisabled(mssel.empty());
-        changed = InputDirectValFlags("multiSelFlags", &msflags, Defaults().msflags, ctx);
-        ImGui::EndDisabled();
-        break;
-    case 17:
-    {
-        ImGui::Text("columns");
-        ImGui::TableNextColumn();
-        ImGui::PushFont(ctx.pgbFont);
-        std::string label = "[" + std::to_string(columnData.size()) + "]";
-        /*ImGui::Text(label.c_str());
-        ImGui::PopFont();
-        ImGui::SameLine(0, 0);
-        ImGui::Dummy(ImGui::CalcItemSize({ -2 * ImGui::GetFrameHeight(), ImGui::GetFrameHeight() }, 0, 0));
-        ImGui::SameLine(0, 0);*/
-        if (ImRad::Selectable((label + "##columns").c_str(), false, 0, { -ImGui::GetFrameHeight(), 0 }))
+    if (cat == PropCat::Appearance) {
+        switch (i) {
+        case 0:
+            ImGui::Text("headerBg");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_headerBg, ImGuiCol_TableHeaderBg, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("headerBg", &style_headerBg, ctx);
+            break;
+        case 1:
+            ImGui::Text("rowBg");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_rowBg, ImGuiCol_TableRowBg, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("rowBg", &style_rowBg, ctx);
+            break;
+        case 2:
+            ImGui::Text("rowBgAlt");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_rowBgAlt, ImGuiCol_TableRowBgAlt, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("rowBgAlt", &style_rowBgAlt, ctx);
+            break;
+        case 3:
+            ImGui::Text("childBg");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_childBg, ImGuiCol_ChildBg, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("childBg", &style_childBg, ctx);
+            break;
+        case 4:
+            ImGui::Text("borderLight");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_borderLight, ImGuiCol_TableBorderLight, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("borderLight", &style_borderLight, ctx);
+            break;
+        case 5:
+            ImGui::Text("borderStrong");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_borderStrong, ImGuiCol_TableBorderStrong, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("borderStrong", &style_borderStrong, ctx);
+            break;
+        case 6:
+            ImGui::Text("cellPadding");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputDirectVal(&style_cellPadding, ctx);
+            break;
+        case 7:
+            ImGui::Text("rounding");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputDirectVal(&style_rounding, ctx);
+            break;
+        case 8:
+            ImGui::Text("rowHeight");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = rowHeight != Defaults().rowHeight ? InputBindable_Modified : 0;
+            changed = InputBindable(&rowHeight, fl, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("rowHeight", &rowHeight, ctx);
+            break;
+        case 9:
+            ImGui::Text("font");
+            ImGui::TableNextColumn();
+            TextFontInfo(ctx);
+            break;
+        case 10:
+            ImGui::Text("name");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_fontName, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("font", &style_fontName, ctx);
+            break;
+        case 11:
+            ImGui::Text("size");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_fontSize, InputBindable_ParentStr, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("font_size", &style_fontSize, ctx);
+            break;
+        case 12:
         {
-            changed = true;
-            tableCols.ctx = &ctx;
-            tableCols.columns = columnData;
-            tableCols.OpenPopup([this](ImRad::ModalResult mr) {
-                columnData = tableCols.columns;
-                });
+            ImGui::Text("headerFont");
+            ImGui::TableNextColumn();
+            bool changed = style_headerFontName != Defaults().style_headerFontName ||
+                style_headerFontSize != Defaults().style_headerFontSize;
+            ::TextFontInfo(style_headerFontName, style_headerFontSize, changed, ctx);
+            break;
         }
-        ImGui::PopFont();
-        break;
+        case 13:
+            ImGui::Text("name");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_headerFontName, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("header_font_name", &style_headerFontName, ctx);
+            break;
+        case 14:
+            ImGui::Text("size");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_headerFontSize, InputBindable_ParentStr, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("header_font_size", &style_headerFontSize, ctx);
+            break;
+        }
     }
-    case 18:
-        ImGui::Text("rowCount");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputDataSize(&itemCount.limit, true, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("rowCount", &itemCount.limit, ctx);
-        break;
-    case 19:
-        ImGui::Text("reversed");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = itemCount.reversed != Defaults().itemCount.reversed ? InputDirectVal_Modified : 0;
-        changed = InputDirectVal(&itemCount.reversed, fl, ctx);
-        break;
-    case 20:
-        ImGui::BeginDisabled(itemCount.empty());
-        ImGui::Text("rowFilter");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = rowFilter != Defaults().rowFilter ? InputBindable_Modified : 0;
-        changed = InputBindable(&rowFilter, fl, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("rowFilter", &rowFilter, ctx);
-        ImGui::EndDisabled();
-        break;
-    case 21:
-        ImGui::Text("showHeader");
-        ImGui::TableNextColumn();
-        fl = header != Defaults().header ? InputDirectVal_Modified : 0;
-        changed = InputDirectVal(&header, fl, ctx);
-        break;
-    case 22:
-    {
-        ImGui::Text("scrollFreeze");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        std::string tmp = std::to_string(scrollFreeze_x) + ", " +
-            std::to_string(scrollFreeze_y);
-        fl = scrollFreeze_x != Defaults().scrollFreeze_x || scrollFreeze_y != Defaults().scrollFreeze_y;
-        ImGui::PushFont(fl ? ctx.pgbFont : ctx.pgFont);
-        ImGui::TextUnformatted(tmp.c_str());
-        ImGui::PopFont();
-        break;
+    else if (cat == PropCat::Behavior) {
+        switch (i) {
+        case 0:
+            changed = InputDirectValFlags("flags", &flags, Defaults().flags, ctx);
+            break;
+        case 1:
+            ImGui::BeginDisabled(mssel.empty());
+            changed = InputDirectValFlags("multiSelFlags", &msflags, Defaults().msflags, ctx);
+            ImGui::EndDisabled();
+            break;
+        case 2:
+        {
+            ImGui::Text("columns");
+            ImGui::TableNextColumn();
+            ImGui::PushFont(ctx.pgbFont);
+            std::string label = "[" + std::to_string(columnData.size()) + "]";
+            /*ImGui::Text(label.c_str());
+            ImGui::PopFont();
+            ImGui::SameLine(0, 0);
+            ImGui::Dummy(ImGui::CalcItemSize({ -2 * ImGui::GetFrameHeight(), ImGui::GetFrameHeight() }, 0, 0));
+            ImGui::SameLine(0, 0);*/
+            if (ImRad::Selectable((label + "##columns").c_str(), false, 0, { -ImGui::GetFrameHeight(), 0 }))
+            {
+                changed = true;
+                tableCols.ctx = &ctx;
+                tableCols.columns = columnData;
+                tableCols.OpenPopup([this](ImRad::ModalResult mr) {
+                    columnData = tableCols.columns;
+                    });
+            }
+            ImGui::PopFont();
+            break;
+        }
+        case 3:
+            ImGui::Text("rowCount");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputDataSize(&itemCount.limit, true, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("rowCount", &itemCount.limit, ctx);
+            break;
+        case 4:
+            ImGui::Text("reversed");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = itemCount.reversed != Defaults().itemCount.reversed ? InputDirectVal_Modified : 0;
+            changed = InputDirectVal(&itemCount.reversed, fl, ctx);
+            break;
+        case 5:
+            ImGui::BeginDisabled(itemCount.empty());
+            ImGui::Text("rowFilter");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = rowFilter != Defaults().rowFilter ? InputBindable_Modified : 0;
+            changed = InputBindable(&rowFilter, fl, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("rowFilter", &rowFilter, ctx);
+            ImGui::EndDisabled();
+            break;
+        case 6:
+            ImGui::Text("showHeader");
+            ImGui::TableNextColumn();
+            fl = header != Defaults().header ? InputDirectVal_Modified : 0;
+            changed = InputDirectVal(&header, fl, ctx);
+            break;
+        case 7:
+        {
+            ImGui::Text("scrollFreeze");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            std::string tmp = std::to_string(scrollFreeze_x) + ", " +
+                std::to_string(scrollFreeze_y);
+            fl = scrollFreeze_x != Defaults().scrollFreeze_x || scrollFreeze_y != Defaults().scrollFreeze_y;
+            ImGui::PushFont(fl ? ctx.pgbFont : ctx.pgFont);
+            ImGui::TextUnformatted(tmp.c_str());
+            ImGui::PopFont();
+            break;
+        }
+        case 8:
+            ImGui::Text("columns");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = scrollFreeze_x ? InputDirectVal_Modified : 0;
+            changed = InputDirectVal(&scrollFreeze_x, fl, ctx);
+            break;
+        case 9:
+            ImGui::Text("rows");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = scrollFreeze_y ? InputDirectVal_Modified : 0;
+            changed = InputDirectVal(&scrollFreeze_y, fl, ctx);
+            break;
+        case 10:
+            ImGui::Text("scrollWhenDragging");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = scrollWhenDragging != Defaults().scrollWhenDragging ? InputDirectVal_Modified : 0;
+            changed = InputDirectVal(&scrollWhenDragging, fl, ctx);
+            break;
+        case 11:
+            ImGui::Text("refreshButton");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = scrollRefreshButton != Defaults().scrollRefreshButton ? InputDirectVal_Modified : 0;
+            changed = InputDirectValEnum(&scrollRefreshButton, fl, ctx);
+            break;
+        }
     }
-    case 23:
-        ImGui::Text("columns");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = scrollFreeze_x ? InputDirectVal_Modified : 0;
-        changed = InputDirectVal(&scrollFreeze_x, fl, ctx);
-        break;
-    case 24:
-        ImGui::Text("rows");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = scrollFreeze_y ? InputDirectVal_Modified : 0;
-        changed = InputDirectVal(&scrollFreeze_y, fl, ctx);
-        break;
-    case 25:
-        ImGui::Text("scrollWhenDragging");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = scrollWhenDragging != Defaults().scrollWhenDragging ? InputDirectVal_Modified : 0;
-        changed = InputDirectVal(&scrollWhenDragging, fl, ctx);
-        break;
-    case 26:
-        ImGui::Text("refreshButton");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = scrollRefreshButton != Defaults().scrollRefreshButton ? InputDirectVal_Modified : 0;
-        changed = InputDirectValEnum(&scrollRefreshButton, fl, ctx);
-        break;
-    case 27:
-        ImGui::BeginDisabled(itemCount.empty());
-        ImGui::Text("rowIndex");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputFieldRef(&itemCount.index, true, ctx);
-        ImGui::EndDisabled();
-        break;
-    case 28:
-        ImGui::Text("multiSelection");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputFieldRef(&mssel, true, ctx);
-        break;
-    default:
-        return Widget::PropertyUI(i - 29, ctx);
+    else if (cat == PropCat::Bindings) {
+        switch (i) {
+        case 0:
+            ImGui::BeginDisabled(itemCount.empty());
+            ImGui::Text("rowIndex");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputFieldRef(&itemCount.index, true, ctx);
+            ImGui::EndDisabled();
+            break;
+        case 1:
+            ImGui::Text("multiSelection");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputFieldRef(&mssel, true, ctx);
+            break;
+        }
+    }
+    else {
+        return Widget::PropertyUI(cat, i, ctx);
     }
     return changed;
 }
@@ -549,7 +566,7 @@ std::vector<UINode::Prop>
 Table::Events()
 {
     auto props = Widget::Events();
-    props.insert(props.begin(), {
+    InsertProps(props, PropCat::ItemEx, {
         { "table.setup", &onSetup },
         { "table.beginRow", &onBeginRow },
         { "table.endRow", &onEndRow },
@@ -558,43 +575,45 @@ Table::Events()
     return props;
 }
 
-bool Table::EventUI(int i, UIContext& ctx)
+bool Table::EventUI(PropCat cat, int i, UIContext& ctx)
 {
     bool changed = false;
-    switch (i)
-    {
-    case 0:
-        ImGui::Text("Setup");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-1);
-        changed = InputEvent(GetTypeName() + "_Setup", &onSetup, 0, ctx);
-        break;
-    case 1:
-        ImGui::BeginDisabled(itemCount.empty());
-        ImGui::Text("BeginRow");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-1);
-        changed = InputEvent(GetTypeName() + "_BeginRow", &onBeginRow, 0, ctx);
-        ImGui::EndDisabled();
-        break;
-    case 2:
-        ImGui::BeginDisabled(itemCount.empty());
-        ImGui::Text("EndRow");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-1);
-        changed = InputEvent(GetTypeName() + "_EndRow", &onEndRow, 0, ctx);
-        ImGui::EndDisabled();
-        break;
-    case 3:
-        ImGui::BeginDisabled(!scrollWhenDragging || !scrollRefreshButton);
-        ImGui::Text("RefreshButton");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-1);
-        changed = InputEvent(GetTypeName() + "_RefreshButton", &onRefreshButton, 0, ctx);
-        ImGui::EndDisabled();
-        break;
-    default:
-        return Widget::EventUI(i - 4, ctx);
+    if (cat == PropCat::ItemEx) {
+        switch (i) {
+        case 0:
+            ImGui::Text("Setup");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-1);
+            changed = InputEvent(GetTypeName() + "_Setup", &onSetup, 0, ctx);
+            break;
+        case 1:
+            ImGui::BeginDisabled(itemCount.empty());
+            ImGui::Text("BeginRow");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-1);
+            changed = InputEvent(GetTypeName() + "_BeginRow", &onBeginRow, 0, ctx);
+            ImGui::EndDisabled();
+            break;
+        case 2:
+            ImGui::BeginDisabled(itemCount.empty());
+            ImGui::Text("EndRow");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-1);
+            changed = InputEvent(GetTypeName() + "_EndRow", &onEndRow, 0, ctx);
+            ImGui::EndDisabled();
+            break;
+        case 3:
+            ImGui::BeginDisabled(!scrollWhenDragging || !scrollRefreshButton);
+            ImGui::Text("RefreshButton");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-1);
+            changed = InputEvent(GetTypeName() + "_RefreshButton", &onRefreshButton, 0, ctx);
+            ImGui::EndDisabled();
+            break;
+        }
+    }
+    else {
+        return Widget::EventUI(cat, i, ctx);
     }
     return changed;
 }
@@ -1356,7 +1375,7 @@ std::vector<UINode::Prop>
 Child::Properties()
 {
     auto props = Widget::Properties();
-    props.insert(props.begin(), {
+    InsertProps(props, PropCat::Appearance, {
         { "appearance.color", &style_bg },
         { "appearance.border", &style_border },
         { "appearance.padding", &style_padding },
@@ -1368,169 +1387,183 @@ Child::Properties()
         { "appearance.font.size", &style_fontSize },
         { "appearance.outer_padding", &style_outerPadding },
         { "appearance.column_border##child", &columnBorder },
+        });
+    InsertProps(props, PropCat::Behavior, {
         { "behavior.childFlags", &flags },
         { "behavior.windowFlags", &wflags },
         { "behavior.multiSelFlags", &msflags },
         { "behavior.columnCount##child", &columnCount },
         { "behavior.itemCount##child", &itemCount.limit },
         { "behavior.scrollWhenDragging", &scrollWhenDragging },
+        });
+    InsertProps(props, PropCat::Bindings, {
         { "bindings.itemIndex##1", &itemCount.index },
         { "bindings.multiSelection##1", &mssel },
         });
     return props;
 }
 
-bool Child::PropertyUI(int i, UIContext& ctx)
+bool Child::PropertyUI(PropCat cat, int i, UIContext& ctx)
 {
     bool changed = false;
     int fl;
-    switch (i)
-    {
-    case 0:
-        ImGui::Text("color");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_bg, ImGuiCol_ChildBg, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("color", &style_bg, ctx);
-        break;
-    case 1:
-        ImGui::Text("border");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_border, ImGuiCol_Border, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("border", &style_border, ctx);
-        break;
-    case 2:
-        ImGui::Text("padding");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputDirectVal(&style_padding, ctx);
-        break;
-    case 3:
-        ImGui::Text("spacing");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputDirectVal(&style_spacing, ctx);
-        break;
-    case 4:
-        ImGui::Text("rounding");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputDirectVal(&style_rounding, ctx);
-        break;
-    case 5:
-        ImGui::Text("borderSize");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputDirectVal(&style_borderSize, ctx);
-        break;
-    case 6:
-        ImGui::Text("font");
-        ImGui::TableNextColumn();
-        TextFontInfo(ctx);
-        break;
-    case 7:
-        ImGui::Text("name");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_fontName, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("font", &style_fontName, ctx);
-        break;
-    case 8:
-        ImGui::Text("size");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_fontSize, InputBindable_ParentStr, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("font_size", &style_fontSize, ctx);
-        break;
-    case 9:
-        ImGui::Text("outerPadding");
-        ImGui::TableNextColumn();
-        fl = style_outerPadding != Defaults().style_outerPadding ? InputDirectVal_Modified : 0;
-        changed = InputDirectVal(&style_outerPadding, fl, ctx);
-        break;
-    case 10:
-        ImGui::Text("columnBorder");
-        ImGui::TableNextColumn();
-        fl = columnBorder != Defaults().columnBorder ? InputDirectVal_Modified : 0;
-        changed = InputDirectVal(&columnBorder, fl, ctx);
-        break;
-    case 11:
-    {
-        int ch = InputDirectValFlags("childFlags", &flags, Defaults().flags, ctx);
-        if (ch) {
-            changed = true;
-            //these flags are difficult to get right and there are asserts so fix it here
-            if (ch == ImGuiChildFlags_AutoResizeX || ch == ImGuiChildFlags_AutoResizeY) {
-                if (!(flags & (ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY)))
-                    flags &= ~ImGuiChildFlags_AlwaysAutoResize;
-            }
-            if (ch == ImGuiChildFlags_AlwaysAutoResize) {
-                if (flags & ImGuiChildFlags_AlwaysAutoResize) {
-                    if (!(flags & (ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY)))
-                        flags |= ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY;
-                }
-            }
-            //
-            if (flags & ImGuiChildFlags_AutoResizeX)
-                size_x = 0;
-            if (flags & ImGuiChildFlags_AutoResizeY)
-                size_y = 0;
+    if (cat == PropCat::Appearance) {
+        switch (i) {
+        case 0:
+            ImGui::Text("color");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_bg, ImGuiCol_ChildBg, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("color", &style_bg, ctx);
+            break;
+        case 1:
+            ImGui::Text("border");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_border, ImGuiCol_Border, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("border", &style_border, ctx);
+            break;
+        case 2:
+            ImGui::Text("padding");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputDirectVal(&style_padding, ctx);
+            break;
+        case 3:
+            ImGui::Text("spacing");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputDirectVal(&style_spacing, ctx);
+            break;
+        case 4:
+            ImGui::Text("rounding");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputDirectVal(&style_rounding, ctx);
+            break;
+        case 5:
+            ImGui::Text("borderSize");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputDirectVal(&style_borderSize, ctx);
+            break;
+        case 6:
+            ImGui::Text("font");
+            ImGui::TableNextColumn();
+            TextFontInfo(ctx);
+            break;
+        case 7:
+            ImGui::Text("name");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_fontName, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("font", &style_fontName, ctx);
+            break;
+        case 8:
+            ImGui::Text("size");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_fontSize, InputBindable_ParentStr, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("font_size", &style_fontSize, ctx);
+            break;
+        case 9:
+            ImGui::Text("outerPadding");
+            ImGui::TableNextColumn();
+            fl = style_outerPadding != Defaults().style_outerPadding ? InputDirectVal_Modified : 0;
+            changed = InputDirectVal(&style_outerPadding, fl, ctx);
+            break;
+        case 10:
+            ImGui::Text("columnBorder");
+            ImGui::TableNextColumn();
+            fl = columnBorder != Defaults().columnBorder ? InputDirectVal_Modified : 0;
+            changed = InputDirectVal(&columnBorder, fl, ctx);
+            break;
         }
-        break;
     }
-    case 12:
-        changed = InputDirectValFlags("windowFlags", &wflags, Defaults().wflags, ctx);
-        break;
-    case 13:
-        ImGui::BeginDisabled(mssel.empty());
-        changed = InputDirectValFlags("multiSelFlags", &msflags, Defaults().msflags, ctx);
-        ImGui::EndDisabled();
-        break;
-    case 14:
-        ImGui::Text("columnCount");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = columnCount != Defaults().columnCount  ? InputBindable_Modified : 0;
-        changed = InputBindable(&columnCount, fl, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("columnCount", &columnCount, ctx);
-        break;
-    case 15:
-        ImGui::Text("itemCount");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputDataSize(&itemCount.limit, true, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("itemCount", &itemCount.limit, ctx);
-        break;
-    case 16:
-        ImGui::Text("scrollWhenDragging");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = scrollWhenDragging != Defaults().scrollWhenDragging ? InputDirectVal_Modified : 0;
-        changed = InputDirectVal(&scrollWhenDragging, fl, ctx);
-        break;
-    case 17:
-        ImGui::BeginDisabled(itemCount.empty());
-        ImGui::Text("itemIndex");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputFieldRef(&itemCount.index, true, ctx);
-        ImGui::EndDisabled();
-        break;
-    case 18:
-        ImGui::Text("multiSelection");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputFieldRef(&mssel, true, ctx);
-        break;
-    default:
-        return Widget::PropertyUI(i - 19, ctx);
+    else if (cat == PropCat::Behavior) {
+        switch (i) {
+        case 0:
+        {
+            int ch = InputDirectValFlags("childFlags", &flags, Defaults().flags, ctx);
+            if (ch) {
+                changed = true;
+                //these flags are difficult to get right and there are asserts so fix it here
+                if (ch == ImGuiChildFlags_AutoResizeX || ch == ImGuiChildFlags_AutoResizeY) {
+                    if (!(flags & (ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY)))
+                        flags &= ~ImGuiChildFlags_AlwaysAutoResize;
+                }
+                if (ch == ImGuiChildFlags_AlwaysAutoResize) {
+                    if (flags & ImGuiChildFlags_AlwaysAutoResize) {
+                        if (!(flags & (ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY)))
+                            flags |= ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY;
+                    }
+                }
+                //
+                if (flags & ImGuiChildFlags_AutoResizeX)
+                    size_x = 0;
+                if (flags & ImGuiChildFlags_AutoResizeY)
+                    size_y = 0;
+            }
+            break;
+        }
+        case 1:
+            changed = InputDirectValFlags("windowFlags", &wflags, Defaults().wflags, ctx);
+            break;
+        case 2:
+            ImGui::BeginDisabled(mssel.empty());
+            changed = InputDirectValFlags("multiSelFlags", &msflags, Defaults().msflags, ctx);
+            ImGui::EndDisabled();
+            break;
+        case 3:
+            ImGui::Text("columnCount");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = columnCount != Defaults().columnCount ? InputBindable_Modified : 0;
+            changed = InputBindable(&columnCount, fl, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("columnCount", &columnCount, ctx);
+            break;
+        case 4:
+            ImGui::Text("itemCount");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputDataSize(&itemCount.limit, true, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("itemCount", &itemCount.limit, ctx);
+            break;
+        case 5:
+            ImGui::Text("scrollWhenDragging");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = scrollWhenDragging != Defaults().scrollWhenDragging ? InputDirectVal_Modified : 0;
+            changed = InputDirectVal(&scrollWhenDragging, fl, ctx);
+            break;
+        }
+    }
+    else if (cat == PropCat::Bindings) {
+        switch (i) {
+        case 0:
+            ImGui::BeginDisabled(itemCount.empty());
+            ImGui::Text("itemIndex");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputFieldRef(&itemCount.index, true, ctx);
+            ImGui::EndDisabled();
+            break;
+        case 1:
+            ImGui::Text("multiSelection");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputFieldRef(&mssel, true, ctx);
+            break;
+        }
+    }
+    else {
+        return Widget::PropertyUI(cat, i, ctx);
     }
     return changed;
 }
@@ -1680,60 +1713,74 @@ std::vector<UINode::Prop>
 Splitter::Properties()
 {
     auto props = Widget::Properties();
-    props.insert(props.begin(), {
-        { "appearance.bg", &style_bg },
-        { "appearance.active", &style_active },
-        { "behavior.min1##splitter", &min_size1 },
-        { "behavior.min2##splitter", &min_size2 },
-        { "bindings.sashPos##1", &position },
+    InsertProps(props, PropCat::Appearance, {
+        { "bg", &style_bg },
+        { "active", &style_active },
+        });
+    InsertProps(props, PropCat::Behavior, {
+        { "min1##splitter", &min_size1 },
+        { "min2##splitter", &min_size2 },
+        });
+    InsertProps(props, PropCat::Bindings, {
+        { "sashPos##1", &position },
         });
     return props;
 }
 
-bool Splitter::PropertyUI(int i, UIContext& ctx)
+bool Splitter::PropertyUI(PropCat cat, int i, UIContext& ctx)
 {
     bool changed = false;
     int fl;
-    switch (i)
-    {
-    case 0:
-        ImGui::Text("bg");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_bg, ImGuiCol_ChildBg, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("bg", &style_bg, ctx);
-        break;
-    case 1:
-        ImGui::Text("active");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_active, ImGuiCol_SeparatorActive, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("active", &style_active, ctx);
-        break;
-    case 2:
-        ImGui::Text("minSize1");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = min_size1 != Defaults().min_size1 ? InputDirectVal_Modified : 0;
-        changed = InputDirectVal(&min_size1, fl, ctx);
-        break;
-    case 3:
-        ImGui::Text("minSize2");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = min_size2 != Defaults().min_size2 ? InputDirectVal_Modified : 0;
-        changed = InputDirectVal(&min_size2, fl, ctx);
-        break;
-    case 4:
-        ImGui::Text("sashPos");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputFieldRef(&position, false, ctx);
-        break;
-    default:
-        return Widget::PropertyUI(i - 5, ctx);
+    if (cat == PropCat::Appearance) {
+        switch (i) {
+        case 0:
+            ImGui::Text("bg");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_bg, ImGuiCol_ChildBg, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("bg", &style_bg, ctx);
+            break;
+        case 1:
+            ImGui::Text("active");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_active, ImGuiCol_SeparatorActive, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("active", &style_active, ctx);
+            break;
+        }
+    }
+    else if (cat == PropCat::Behavior) {
+        switch (i) {
+        case 0:
+            ImGui::Text("minSize1");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = min_size1 != Defaults().min_size1 ? InputDirectVal_Modified : 0;
+            changed = InputDirectVal(&min_size1, fl, ctx);
+            break;
+        case 1:
+            ImGui::Text("minSize2");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = min_size2 != Defaults().min_size2 ? InputDirectVal_Modified : 0;
+            changed = InputDirectVal(&min_size2, fl, ctx);
+            break;
+        }
+    }
+    else if (cat == PropCat::Bindings) {
+        switch (i) {
+        case 0:
+            ImGui::Text("sashPos");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputFieldRef(&position, false, ctx);
+            break;
+        }
+    }
+    else {
+        return Widget::PropertyUI(cat, i, ctx);
     }
     return changed;
 }
@@ -1922,102 +1969,110 @@ std::vector<UINode::Prop>
 CollapsingHeader::Properties()
 {
     auto props = Widget::Properties();
-    props.insert(props.begin(), {
-        { "appearance.text", &style_text },
-        { "appearance.header", &style_header },
-        { "appearance.hovered", &style_hovered },
-        { "appearance.active", &style_active },
-        { "appearance.font.summary", nullptr },
-        { "appearance.font.name", &style_fontName },
-        { "appearance.font.size", &style_fontSize },
-        { "behavior.flags##coh", &flags },
-        { "behavior.label", &label, true },
-        { "behavior.open", &open }
+    InsertProps(props, PropCat::Appearance, {
+        { "text", &style_text },
+        { "header", &style_header },
+        { "hovered", &style_hovered },
+        { "active", &style_active },
+        { "font.summary", nullptr },
+        { "font.name", &style_fontName },
+        { "font.size", &style_fontSize },
+        });
+    InsertProps(props, PropCat::Behavior, {
+        { "flags##coh", &flags },
+        { "label", &label },
+        { "open", &open }
         });
     return props;
 }
 
-bool CollapsingHeader::PropertyUI(int i, UIContext& ctx)
+bool CollapsingHeader::PropertyUI(PropCat cat, int i, UIContext& ctx)
 {
     bool changed = false;
     int fl;
-    switch (i)
-    {
-    case 0:
-        ImGui::Text("text");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_text, ImGuiCol_Text, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("color", &style_text, ctx);
-        break;
-    case 1:
-        ImGui::Text("header");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_header, ImGuiCol_Header, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("header", &style_header, ctx);
-        break;
-    case 2:
-        ImGui::Text("hovered");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_hovered, ImGuiCol_HeaderHovered, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("hovered", &style_hovered, ctx);
-        break;
-    case 3:
-        ImGui::Text("active");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_active, ImGuiCol_HeaderActive, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("active", &style_active, ctx);
-        break;
-    case 4:
-        ImGui::Text("font");
-        ImGui::TableNextColumn();
-        TextFontInfo(ctx);
-        break;
-    case 5:
-        ImGui::Text("name");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_fontName, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("font", &style_fontName, ctx);
-        break;
-    case 6:
-        ImGui::Text("size");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_fontSize, InputBindable_ParentStr, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("font_size", &style_fontSize, ctx);
-        break;
-    case 7:
-        changed = InputDirectValFlags("flags", &flags, Defaults().flags, ctx);
-        break;
-    case 8:
-        ImGui::Text("label");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&label, 0, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("label", &label, ctx);
-        break;
-    case 9:
-        ImGui::Text("open");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = open != Defaults().open ? InputBindable_Modified : 0;
-        changed = InputBindable(&open, fl, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("open", &open, ctx);
-        break;
-    default:
-        return Widget::PropertyUI(i - 10, ctx);
+    if (cat == PropCat::Appearance) {
+        switch (i) {
+        case 0:
+            ImGui::Text("text");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_text, ImGuiCol_Text, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("color", &style_text, ctx);
+            break;
+        case 1:
+            ImGui::Text("header");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_header, ImGuiCol_Header, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("header", &style_header, ctx);
+            break;
+        case 2:
+            ImGui::Text("hovered");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_hovered, ImGuiCol_HeaderHovered, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("hovered", &style_hovered, ctx);
+            break;
+        case 3:
+            ImGui::Text("active");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_active, ImGuiCol_HeaderActive, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("active", &style_active, ctx);
+            break;
+        case 4:
+            ImGui::Text("font");
+            ImGui::TableNextColumn();
+            TextFontInfo(ctx);
+            break;
+        case 5:
+            ImGui::Text("name");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_fontName, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("font", &style_fontName, ctx);
+            break;
+        case 6:
+            ImGui::Text("size");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_fontSize, InputBindable_ParentStr, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("font_size", &style_fontSize, ctx);
+            break;
+        }
+    }
+    else if (cat == PropCat::Behavior) {
+        switch (i) {
+        case 0:
+            changed = InputDirectValFlags("flags", &flags, Defaults().flags, ctx);
+            break;
+        case 1:
+            ImGui::Text("label");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&label, 0, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("label", &label, ctx);
+            break;
+        case 2:
+            ImGui::Text("open");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = open != Defaults().open ? InputBindable_Modified : 0;
+            changed = InputBindable(&open, fl, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("open", &open, ctx);
+            break;
+        }
+    }
+    else {
+        return Widget::PropertyUI(cat, i, ctx);
     }
     return changed;
 }
@@ -2200,75 +2255,83 @@ std::vector<UINode::Prop>
 TreeNode::Properties()
 {
     auto props = Widget::Properties();
-    props.insert(props.begin(), {
-        { "appearance.text", &style_text },
-        { "appearance.font.summary", nullptr },
-        { "appearance.font.name", &style_fontName },
-        { "appearance.font.size", &style_fontSize },
-        { "behavior.flags", &flags },
-        { "behavior.label", &label, true },
-        { "behavior.open", &open },
+    InsertProps(props, PropCat::Appearance, {
+        { "text", &style_text },
+        { "font.summary", nullptr },
+        { "font.name", &style_fontName },
+        { "font.size", &style_fontSize },
+        });
+    InsertProps(props, PropCat::Behavior, {
+        { "flags", &flags },
+        { "label", &label },
+        { "open", &open },
         });
     return props;
 }
 
-bool TreeNode::PropertyUI(int i, UIContext& ctx)
+bool TreeNode::PropertyUI(PropCat cat, int i, UIContext& ctx)
 {
     bool changed = false;
     int fl;
-    switch (i)
-    {
-    case 0:
-        ImGui::Text("text");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_text, ImGuiCol_Text, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("color", &style_text, ctx);
-        break;
-    case 1:
-        ImGui::Text("font");
-        ImGui::TableNextColumn();
-        TextFontInfo(ctx);
-        break;
-    case 2:
-        ImGui::Text("name");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_fontName, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("font", &style_fontName, ctx);
-        break;
-    case 3:
-        ImGui::Text("size");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_fontSize, InputBindable_ParentStr, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("font_size", &style_fontSize, ctx);
-        break;
-    case 4:
-        changed = InputDirectValFlags("flags", &flags, Defaults().flags, ctx);
-        break;
-    case 5:
-        ImGui::Text("label");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&label, 0, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("label", &label, ctx);
-        break;
-    case 6:
-        ImGui::Text("open");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = open != Defaults().open ? InputBindable_Modified : 0;
-        changed = InputBindable(&open, fl, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("open", &open, ctx);
-        break;
-    default:
-        return Widget::PropertyUI(i - 7, ctx);
+    if (cat == PropCat::Appearance) {
+        switch (i) {
+        case 0:
+            ImGui::Text("text");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_text, ImGuiCol_Text, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("color", &style_text, ctx);
+            break;
+        case 1:
+            ImGui::Text("font");
+            ImGui::TableNextColumn();
+            TextFontInfo(ctx);
+            break;
+        case 2:
+            ImGui::Text("name");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_fontName, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("font", &style_fontName, ctx);
+            break;
+        case 3:
+            ImGui::Text("size");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_fontSize, InputBindable_ParentStr, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("font_size", &style_fontSize, ctx);
+            break;
+        }
+    }
+    else if (cat == PropCat::Behavior) {
+        switch (i) {
+        case 0:
+            changed = InputDirectValFlags("flags", &flags, Defaults().flags, ctx);
+            break;
+        case 1:
+            ImGui::Text("label");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&label, 0, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("label", &label, ctx);
+            break;
+        case 2:
+            ImGui::Text("open");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = open != Defaults().open ? InputBindable_Modified : 0;
+            changed = InputBindable(&open, fl, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("open", &open, ctx);
+            break;
+        }
+    }
+    else {
+        return Widget::PropertyUI(cat, i, ctx);
     }
     return changed;
 }
@@ -2500,130 +2563,144 @@ std::vector<UINode::Prop>
 TabBar::Properties()
 {
     auto props = Widget::Properties();
-    props.insert(props.begin(), {
-        { "appearance.text", &style_text },
-        { "appearance.tab", &style_tab },
-        { "appearance.hovered", &style_hovered },
-        { "appearance.selected", &style_selected },
-        { "appearance.overline", &style_overline },
-        { "appearance.regularWidth", &style_regularWidth },
-        { "appearance.padding", &style_framePadding },
-        { "appearance.font.summary", nullptr },
-        { "appearance.font.name", &style_fontName },
-        { "appearance.font.size", &style_fontSize },
-        { "behavior.flags", &flags },
-        { "behavior.tabCount", &itemCount.limit },
-        { "bindings.tabIndex##1", &itemCount.index },
-        { "bindings.activeTab##1", &activeTab },
+    InsertProps(props, PropCat::Appearance, {
+        { "text", &style_text },
+        { "tab", &style_tab },
+        { "hovered", &style_hovered },
+        { "selected", &style_selected },
+        { "overline", &style_overline },
+        { "regularWidth", &style_regularWidth },
+        { "padding", &style_framePadding },
+        { "font.summary", nullptr },
+        { "font.name", &style_fontName },
+        { "font.size", &style_fontSize },
+        });
+    InsertProps(props, PropCat::Behavior, {
+        { "flags", &flags },
+        { "tabCount", &itemCount.limit },
+        });
+    InsertProps(props, PropCat::Bindings, {
+        { "tabIndex##1", &itemCount.index },
+        { "activeTab##1", &activeTab },
         });
     return props;
 }
 
-bool TabBar::PropertyUI(int i, UIContext& ctx)
+bool TabBar::PropertyUI(PropCat cat, int i, UIContext& ctx)
 {
     bool changed = false;
-    switch (i)
-    {
-    case 0:
-        ImGui::Text("text");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_text, ImGuiCol_Text, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("color", &style_text, ctx);
-        break;
-    case 1:
-        ImGui::Text("tab");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_tab, ImGuiCol_Tab, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("bg", &style_tab, ctx);
-        break;
-    case 2:
-        ImGui::Text("hovered");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_hovered, ImGuiCol_TabHovered, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("hovered", &style_hovered, ctx);
-        break;
-    case 3:
-        ImGui::Text("selected");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_selected, ImGuiCol_TabSelected, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("selected", &style_selected, ctx);
-        break;
-    case 4:
-        ImGui::Text("overline");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_overline, ImGuiCol_TabSelectedOverline, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("overline", &style_overline, ctx);
-        break;
-    case 5:
-        ImGui::Text("regularWidth");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputDirectVal(&style_regularWidth, 0, ctx);
-        break;
-    case 6:
-        ImGui::Text("padding");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputDirectVal(&style_framePadding, ctx);
-        break;
-    case 7:
-        ImGui::Text("font");
-        ImGui::TableNextColumn();
-        TextFontInfo(ctx);
-        break;
-    case 8:
-        ImGui::Text("name");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_fontName, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("font", &style_fontName, ctx);
-        break;
-    case 9:
-        ImGui::Text("size");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&style_fontSize, InputBindable_ParentStr, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("font_size", &style_fontSize, ctx);
-        break;
-    case 10:
-        changed = InputDirectValFlags("flags", &flags, Defaults().flags, ctx);
-        break;
-    case 11:
-        ImGui::Text("tabCount");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputDataSize(&itemCount.limit, true, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("tabCount", &itemCount.limit, ctx);
-        break;
-    case 12:
-        ImGui::BeginDisabled(itemCount.empty());
-        ImGui::Text("tabIndex");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputFieldRef(&itemCount.index, true, ctx);
-        ImGui::EndDisabled();
-        break;
-    case 13:
-        ImGui::Text("activeTab");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputFieldRef(&activeTab, true, ctx);
-        break;
-    default:
-        return Widget::PropertyUI(i - 14, ctx);
+    if (cat == PropCat::Appearance) {
+        switch (i) {
+        case 0:
+            ImGui::Text("text");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_text, ImGuiCol_Text, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("color", &style_text, ctx);
+            break;
+        case 1:
+            ImGui::Text("tab");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_tab, ImGuiCol_Tab, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("bg", &style_tab, ctx);
+            break;
+        case 2:
+            ImGui::Text("hovered");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_hovered, ImGuiCol_TabHovered, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("hovered", &style_hovered, ctx);
+            break;
+        case 3:
+            ImGui::Text("selected");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_selected, ImGuiCol_TabSelected, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("selected", &style_selected, ctx);
+            break;
+        case 4:
+            ImGui::Text("overline");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_overline, ImGuiCol_TabSelectedOverline, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("overline", &style_overline, ctx);
+            break;
+        case 5:
+            ImGui::Text("regularWidth");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputDirectVal(&style_regularWidth, 0, ctx);
+            break;
+        case 6:
+            ImGui::Text("padding");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputDirectVal(&style_framePadding, ctx);
+            break;
+        case 7:
+            ImGui::Text("font");
+            ImGui::TableNextColumn();
+            TextFontInfo(ctx);
+            break;
+        case 8:
+            ImGui::Text("name");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_fontName, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("font", &style_fontName, ctx);
+            break;
+        case 9:
+            ImGui::Text("size");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&style_fontSize, InputBindable_ParentStr, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("font_size", &style_fontSize, ctx);
+            break;
+        }
+    }
+    else if (cat == PropCat::Behavior) {
+        switch (i) {
+        case 0:
+            changed = InputDirectValFlags("flags", &flags, Defaults().flags, ctx);
+            break;
+        case 1:
+            ImGui::Text("tabCount");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputDataSize(&itemCount.limit, true, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("tabCount", &itemCount.limit, ctx);
+            break;
+        }
+    }
+    else if (cat == PropCat::Bindings) {
+        switch (i) {
+        case 0:
+            ImGui::BeginDisabled(itemCount.empty());
+            ImGui::Text("tabIndex");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputFieldRef(&itemCount.index, true, ctx);
+            ImGui::EndDisabled();
+            break;
+        case 1:
+            ImGui::Text("activeTab");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputFieldRef(&activeTab, true, ctx);
+            break;
+        }
+    }
+    else {
+        return Widget::PropertyUI(cat, i, ctx);
     }
     return changed;
 }
@@ -2849,36 +2926,38 @@ std::vector<UINode::Prop>
 TabItem::Properties()
 {
     auto props = Widget::Properties();
-    props.insert(props.begin(), {
-        { "behavior.label", &label, true },
-        { "behavior.closeButton", &closeButton }
+    InsertProps(props, PropCat::Behavior, {
+        { "label", &label },
+        { "closeButton", &closeButton }
         });
     return props;
 }
 
-bool TabItem::PropertyUI(int i, UIContext& ctx)
+bool TabItem::PropertyUI(PropCat cat, int i, UIContext& ctx)
 {
     bool changed = false;
     int fl;
-    switch (i)
-    {
-    case 0:
-        ImGui::Text("label");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&label, 0, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("label", &label, ctx);
-        break;
-    case 1:
-        ImGui::Text("closeButton");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = closeButton != Defaults().closeButton ? InputDirectVal_Modified : 0;
-        changed = InputDirectVal(&closeButton, fl, ctx);
-        break;
-    default:
-        return Widget::PropertyUI(i - 2, ctx);
+    if (cat == PropCat::Behavior) {
+        switch (i) {
+        case 0:
+            ImGui::Text("label");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&label, 0, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("label", &label, ctx);
+            break;
+        case 1:
+            ImGui::Text("closeButton");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = closeButton != Defaults().closeButton ? InputDirectVal_Modified : 0;
+            changed = InputDirectVal(&closeButton, fl, ctx);
+            break;
+        }
+    }
+    else {
+        return Widget::PropertyUI(cat, i, ctx);
     }
     return changed;
 }
@@ -2887,27 +2966,29 @@ std::vector<UINode::Prop>
 TabItem::Events()
 {
     auto props = Widget::Events();
-    props.insert(props.begin(), {
+    InsertProps(props, PropCat::ItemEx, {
         { "tabItem.close", &onClose },
         });
     return props;
 }
 
-bool TabItem::EventUI(int i, UIContext& ctx)
+bool TabItem::EventUI(PropCat cat, int i, UIContext& ctx)
 {
     bool changed = false;
-    switch (i)
-    {
-    case 0:
-        ImGui::BeginDisabled(!closeButton);
-        ImGui::Text("Closed");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-1);
-        changed = InputEvent(GetTypeName() + "_Closed", &onClose, 0, ctx);
-        ImGui::EndDisabled();
-        break;
-    default:
-        return Widget::EventUI(i - 1, ctx);
+    if (cat == PropCat::ItemEx) {
+        switch (i) {
+        case 0:
+            ImGui::BeginDisabled(!closeButton);
+            ImGui::Text("Closed");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-1);
+            changed = InputEvent(GetTypeName() + "_Closed", &onClose, 0, ctx);
+            ImGui::EndDisabled();
+            break;
+        }
+    }
+    else {
+        return Widget::EventUI(cat, i, ctx);
     }
     return changed;
 }
@@ -2954,6 +3035,11 @@ void MenuBar::DoExport(std::ostream& os, UIContext& ctx)
     os << ctx.ind << "{\n";
     ctx.ind_up();
 
+    if (ctx.root->accEnable) {
+        os << ctx.ind << CppGen::ACCESS_KIT << ".BeginMenuBar("
+            << accLabel.to_arg() << ", " << accDescription.to_arg() << ");\n";
+    }
+
     for (const auto& child : children) {
         MenuIt* it = dynamic_cast<MenuIt*>(child.get());
         if (it) it->ExportAllShortcuts(os, ctx);
@@ -2965,6 +3051,10 @@ void MenuBar::DoExport(std::ostream& os, UIContext& ctx)
         child->Export(os, ctx);
 
     os << ctx.ind << "/// @separator\n";
+
+    if (ctx.root->accEnable)
+        os << ctx.ind << CppGen::ACCESS_KIT << ".EndMenuBar();\n";
+
     os << ctx.ind << "ImGui::EndMenuBar();\n";
     ctx.ind_down();
     os << ctx.ind << "}\n";
@@ -2972,20 +3062,28 @@ void MenuBar::DoExport(std::ostream& os, UIContext& ctx)
 
 void MenuBar::DoImport(const cpp::stmt_iterator& sit, UIContext& ctx)
 {
-    auto* win = dynamic_cast<TopWindow*>(ctx.root);
-    if (win)
-        win->flags |= ImGuiWindowFlags_MenuBar;
+    if (ctx.root)
+        ctx.root->flags |= ImGuiWindowFlags_MenuBar;
+
+    if (sit->kind == cpp::CallExpr && starts_with(sit->callee, CppGen::ACCESS_KIT) &&
+        ends_with(sit->callee, ".BeginMenuBar"))
+    {
+        if (sit->params.size())
+            accLabel.set_from_arg(sit->params[0]);
+        if (sit->params.size() >= 2)
+            accDescription.set_from_arg(sit->params[1]);
+    }
 }
 
 std::vector<UINode::Prop>
 MenuBar::Properties()
 {
-    return {};
+    return Widget::Properties();
 }
 
-bool MenuBar::PropertyUI(int i, UIContext& ctx)
+bool MenuBar::PropertyUI(PropCat cat, int i, UIContext& ctx)
 {
-    return false;
+    return Widget::PropertyUI(cat, i, ctx);
 }
 
 std::vector<UINode::Prop>
@@ -2994,7 +3092,7 @@ MenuBar::Events()
     return {};
 }
 
-bool MenuBar::EventUI(int i, UIContext& ctx)
+bool MenuBar::EventUI(PropCat cat, int i, UIContext& ctx)
 {
     return false;
 }
@@ -3132,46 +3230,54 @@ std::vector<UINode::Prop>
 ContextMenu::Properties()
 {
     auto props = Widget::Properties();
-    props.insert(props.begin(), {
-        { "appearance.padding", &style_padding },
-        { "appearance.spacing", &style_spacing },
-        { "appearance.rounding", &style_rounding },
-        { "behavior.label", &label, true },
+    InsertProps(props, PropCat::Appearance, {
+        { "padding", &style_padding },
+        { "spacing", &style_spacing },
+        { "rounding", &style_rounding },
+        });
+    InsertProps(props, PropCat::Behavior, {
+        { "label", &label },
         });
     return props;
 }
 
-bool ContextMenu::PropertyUI(int i, UIContext& ctx)
+bool ContextMenu::PropertyUI(PropCat cat, int i, UIContext& ctx)
 {
     bool changed = false;
-    switch (i)
-    {
-    case 0:
-        ImGui::Text("padding");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputDirectVal(&style_padding, ctx);
-        break;
-    case 1:
-        ImGui::Text("spacing");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputDirectVal(&style_spacing, ctx);
-        break;
-    case 2:
-        ImGui::Text("rounding");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputDirectVal(&style_rounding, ctx);
-        break;
-    case 3:
-        ImGui::Text("label");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputDirectVal(&label, InputDirectVal_Modified, ctx);
-        break;
-    default:
-        return Widget::PropertyUI(i - 4, ctx);
+    if (cat == PropCat::Appearance) {
+        switch (i) {
+        case 0:
+            ImGui::Text("padding");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputDirectVal(&style_padding, ctx);
+            break;
+        case 1:
+            ImGui::Text("spacing");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputDirectVal(&style_spacing, ctx);
+            break;
+        case 2:
+            ImGui::Text("rounding");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputDirectVal(&style_rounding, ctx);
+            break;
+        }
+    }
+    else if (cat == PropCat::Behavior) {
+        switch (i) {
+        case 3:
+            ImGui::Text("label");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputDirectVal(&label, InputDirectVal_Modified, ctx);
+            break;
+        }
+    }
+    else {
+        return Widget::PropertyUI(cat, i, ctx);
     }
     return changed;
 }
@@ -3182,7 +3288,7 @@ ContextMenu::Events()
     return {};
 }
 
-bool ContextMenu::EventUI(int i, UIContext& ctx)
+bool ContextMenu::EventUI(PropCat cat, int i, UIContext& ctx)
 {
     return false;
 }
@@ -3191,6 +3297,7 @@ bool ContextMenu::EventUI(int i, UIContext& ctx)
 
 MenuIt::MenuIt(UIContext& ctx)
 {
+    accRole = ACCESSKIT_ROLE_MENU_ITEM;
     //shortcut.set_global(true);
 }
 
@@ -3374,12 +3481,19 @@ void MenuIt::DoExport(std::ostream& os, UIContext& ctx)
             os << "ImGui::BeginMenuEx(" << label.to_arg() << ", " << icon.to_arg();
         os << "))\n" << ctx.ind << "{\n";
         ctx.ind_up();
+
+        if (ctx.root->accEnable) {
+            os << ctx.ind << CppGen::ACCESS_KIT << ".BeginMenu("
+                << accLabel.to_arg() << ", " << accDescription.to_arg() << ");\n";
+        }
         os << ctx.ind << "/// @separator\n\n";
 
         for (const auto& child : children)
             child->Export(os, ctx);
 
         os << ctx.ind << "/// @separator\n";
+        if (ctx.root->accEnable)
+            os << ctx.ind << CppGen::ACCESS_KIT << ".EndMenu();\n";
         os << ctx.ind << "ImGui::EndMenu();\n";
         ctx.ind_down();
         os << ctx.ind << "}\n";
@@ -3418,6 +3532,14 @@ void MenuIt::DoExport(std::ostream& os, UIContext& ctx)
         }
         else
             os << ";\n";
+
+        if (ctx.root->accEnable) {
+            os << ctx.ind << CppGen::ACCESS_KIT << ".SetItem(" << accRole.to_arg() << ", "
+                << GetAccLabel().to_arg() << ", " << accDescription.to_arg();
+            if (!checked.empty())
+                os << ", " << checked.to_arg();
+            os << ");\n";
+        }
     }
 }
 
@@ -3499,75 +3621,83 @@ std::vector<UINode::Prop>
 MenuIt::Properties()
 {
     auto props = Widget::Properties();
-    props.insert(props.begin(), {
-        { "behavior.ownerDraw", &ownerDraw },
-        { "behavior.label", &label, true },
-        { "behavior.icon", &icon },
-        { "behavior.shortcut", &shortcut },
-        { "behavior.separator", &separator },
-        { "bindings.checked##1", &checked },
+    InsertProps(props, PropCat::Behavior, {
+        { "ownerDraw", &ownerDraw },
+        { "label", &label },
+        { "icon", &icon },
+        { "shortcut", &shortcut },
+        { "separator", &separator },
+        });
+    InsertProps(props, PropCat::Bindings, {
+        { "checked##1", &checked },
         });
     return props;
 }
 
-bool MenuIt::PropertyUI(int i, UIContext& ctx)
+bool MenuIt::PropertyUI(PropCat cat, int i, UIContext& ctx)
 {
     bool changed = false;
     int fl;
-    switch (i)
-    {
-    case 0:
-        ImGui::Text("ownerDraw");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = ownerDraw != Defaults().ownerDraw ? InputDirectVal_Modified : 0;
-        changed = InputDirectVal(&ownerDraw, fl, ctx);
-        break;
-    case 1:
-        ImGui::BeginDisabled(ownerDraw);
-        ImGui::Text("label");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputBindable(&label, InputBindable_Modified, ctx);
-        ImGui::EndDisabled();
-        break;
-    case 2:
-        ImGui::BeginDisabled(ownerDraw);
-        ImGui::Text("icon");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        changed = InputDirectVal(&icon, InputDirectVal_Modified, ctx);
-        ImGui::EndDisabled();
-        break;
-    case 3:
-        ImGui::BeginDisabled(ownerDraw || children.size());
-        ImGui::Text("shortcut");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = shortcut.empty() ? 0 : InputDirectVal_Modified;
-        changed = InputDirectVal(&shortcut, fl, ctx);
-        ImGui::EndDisabled();
-        break;
-    case 4:
-        ImGui::Text("separator");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = separator != Defaults().separator ? InputDirectVal_Modified : 0;
-        changed = InputDirectVal(&separator, fl, ctx);
-        break;
-    case 5:
-        ImGui::BeginDisabled(ownerDraw || children.size());
-        ImGui::Text("checked");
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
-        fl = checked != Defaults().checked ? InputBindable_Modified : 0;
-        changed = InputBindable(&checked, InputBindable_ShowVariables | InputBindable_ShowNone | fl, ctx);
-        ImGui::SameLine(0, 0);
-        changed |= BindingButton("checked", &checked, ctx);
-        ImGui::EndDisabled();
-        break;
-    default:
-        return Widget::PropertyUI(i - 6, ctx);
+    if (cat == PropCat::Behavior) {
+        switch (i) {
+        case 0:
+            ImGui::Text("ownerDraw");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = ownerDraw != Defaults().ownerDraw ? InputDirectVal_Modified : 0;
+            changed = InputDirectVal(&ownerDraw, fl, ctx);
+            break;
+        case 1:
+            ImGui::BeginDisabled(ownerDraw);
+            ImGui::Text("label");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputBindable(&label, InputBindable_Modified, ctx);
+            ImGui::EndDisabled();
+            break;
+        case 2:
+            ImGui::BeginDisabled(ownerDraw);
+            ImGui::Text("icon");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            changed = InputDirectVal(&icon, InputDirectVal_Modified, ctx);
+            ImGui::EndDisabled();
+            break;
+        case 3:
+            ImGui::BeginDisabled(ownerDraw || children.size());
+            ImGui::Text("shortcut");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = shortcut.empty() ? 0 : InputDirectVal_Modified;
+            changed = InputDirectVal(&shortcut, fl, ctx);
+            ImGui::EndDisabled();
+            break;
+        case 4:
+            ImGui::Text("separator");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = separator != Defaults().separator ? InputDirectVal_Modified : 0;
+            changed = InputDirectVal(&separator, fl, ctx);
+            break;
+        }
+    }
+    else if (cat == PropCat::Bindings) {
+        switch (i) {
+        case 0:
+            ImGui::BeginDisabled(ownerDraw || children.size());
+            ImGui::Text("checked");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeight());
+            fl = checked != Defaults().checked ? InputBindable_Modified : 0;
+            changed = InputBindable(&checked, InputBindable_ShowVariables | InputBindable_ShowNone | fl, ctx);
+            ImGui::SameLine(0, 0);
+            changed |= BindingButton("checked", &checked, ctx);
+            ImGui::EndDisabled();
+            break;
+        }
+    }
+    else {
+        return Widget::PropertyUI(cat, i, ctx);
     }
     return changed;
 }
@@ -3576,31 +3706,30 @@ std::vector<UINode::Prop>
 MenuIt::Events()
 {
     auto props = Widget::Events();
-    props.insert(props.begin(), {
-        { "menuIt.change", &onChange },
+    InsertProps(props, PropCat::ItemEx, {
+        { "change", &onChange },
         });
     return props;
 }
 
-bool MenuIt::EventUI(int i, UIContext& ctx)
+bool MenuIt::EventUI(PropCat cat, int i, UIContext& ctx)
 {
     bool changed = false;
-    switch (i)
-    {
-    case 0:
-    {
-        ImGui::BeginDisabled(children.size());
-        std::string name = ownerDraw ? "Draw" : "Change";
-        ImGui::Text("%s", name.c_str());
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-1);
-        changed = InputEvent(GetTypeName() + "_" + name, &onChange, 0, ctx);
-        ImGui::EndDisabled();
-        break;
+    if (cat == PropCat::ItemEx) {
+        switch (i) {
+        case 0: {
+            ImGui::BeginDisabled(children.size());
+            std::string name = ownerDraw ? "Draw" : "Change";
+            ImGui::Text("%s", name.c_str());
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-1);
+            changed = InputEvent(GetTypeName() + "_" + name, &onChange, 0, ctx);
+            ImGui::EndDisabled();
+            break;
+        }}
     }
-    default:
-        changed = Widget::EventUI(i - 1, ctx);
-        break;
+    else {
+        return Widget::EventUI(cat, i, ctx);
     }
     return changed;
 }

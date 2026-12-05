@@ -14,7 +14,7 @@ struct DockSpace : Widget
     ImDrawList* DoDraw(UIContext& ctx);
     void DoDrawTools(UIContext& ctx);
     auto Properties()->std::vector<Prop>;
-    bool PropertyUI(int i, UIContext& ctx);
+    bool PropertyUI(PropCat cat, int i, UIContext& ctx);
     void DoExport(std::ostream& os, UIContext& ctx);
     void DoImport(const cpp::stmt_iterator& sit, UIContext& ctx);
     const char* GetIcon() const { return ICON_FA_TABLE; }
@@ -38,7 +38,7 @@ struct DockNode : Widget
     void CalcSizeEx(ImVec2 p1, UIContext& ctx);
     void DoDrawTools(UIContext& ctx);
     auto Properties()->std::vector<Prop>;
-    bool PropertyUI(int i, UIContext& ctx);
+    bool PropertyUI(PropCat cat, int i, UIContext& ctx);
     auto Events()->std::vector<Prop>;
     void DoExport(std::ostream& os, UIContext& ctx);
     void DoImport(const cpp::stmt_iterator& sit, UIContext& ctx);

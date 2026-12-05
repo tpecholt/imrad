@@ -15,7 +15,7 @@ struct Table : Widget
         ColumnData(const std::string& l, ImGuiTableColumnFlags_ sizingPolicy, float w = 0);
         const ColumnData& Defaults() const { static ColumnData cd; return cd; }
         auto Properties()->std::vector<Prop>;
-        bool PropertyUI(int i, UIContext& ctx);
+        bool PropertyUI(PropCat cat, int i, UIContext& ctx);
         std::string SizingPolicyString();
     };
 
@@ -48,9 +48,9 @@ struct Table : Widget
     int Behavior() { return Widget::Behavior() | SnapInterior | HasSizeX | HasSizeY | SizerOwner; }
     ImDrawList* DoDraw(UIContext& ctx);
     auto Properties() ->std::vector<Prop>;
-    bool PropertyUI(int i, UIContext& ctx);
+    bool PropertyUI(PropCat cat, int i, UIContext& ctx);
     auto Events()->std::vector<Prop>;
-    bool EventUI(int i, UIContext& ctx);
+    bool EventUI(PropCat cat, int i, UIContext& ctx);
     void DoExport(std::ostream& os, UIContext& ctx);
     void DoImport(const cpp::stmt_iterator& sit, UIContext& ctx);
     bool IsTranslated();
@@ -78,7 +78,7 @@ struct Child : Widget
     int Behavior();
     ImDrawList* DoDraw(UIContext& ctx);
     auto Properties() ->std::vector<Prop>;
-    bool PropertyUI(int i, UIContext& ctx);
+    bool PropertyUI(PropCat cat, int i, UIContext& ctx);
     void DoExport(std::ostream& os, UIContext& ctx);
     void DoImport(const cpp::stmt_iterator& sit, UIContext& ctx);
     const char* GetIcon() { return ICON_FA_SQUARE_FULL; }
@@ -102,7 +102,7 @@ struct CollapsingHeader : Widget
     int Behavior() { return SnapSides | SnapInterior | CustomSizerAdd; }
     ImDrawList* DoDraw(UIContext& ctx);
     auto Properties()->std::vector<Prop>;
-    bool PropertyUI(int i, UIContext& ctx);
+    bool PropertyUI(PropCat cat, int i, UIContext& ctx);
     void DoExport(std::ostream& os, UIContext& ctx);
     void DoImport(const cpp::stmt_iterator& sit, UIContext& ctx);
     void CalcSizeEx(ImVec2 p1, UIContext& ctx);
@@ -128,7 +128,7 @@ struct TabBar : Widget
     int Behavior() { return NoOverlayPos | SnapSides | CustomSizerAdd; }
     ImDrawList* DoDraw(UIContext& ctx);
     auto Properties()->std::vector<Prop>;
-    bool PropertyUI(int i, UIContext& ctx);
+    bool PropertyUI(PropCat cat, int i, UIContext& ctx);
     void DoExport(std::ostream& os, UIContext& ctx);
     void DoImport(const cpp::stmt_iterator& sit, UIContext& ctx);
     void CalcSizeEx(ImVec2 p1, UIContext& ctx);
@@ -149,9 +149,9 @@ struct TabItem : Widget
     ImDrawList* DoDraw(UIContext& ctx);
     void DoDrawTools(UIContext& ctx);
     auto Properties()->std::vector<Prop>;
-    bool PropertyUI(int i, UIContext& ctx);
+    bool PropertyUI(PropCat cat, int i, UIContext& ctx);
     auto Events()->std::vector<Prop>;
-    bool EventUI(int i, UIContext& ctx);
+    bool EventUI(PropCat cat, int i, UIContext& ctx);
     void DoExport(std::ostream& os, UIContext& ctx);
     void DoImport(const cpp::stmt_iterator& sit, UIContext& ctx);
     void CalcSizeEx(ImVec2 p1, UIContext& ctx);
@@ -172,7 +172,7 @@ struct TreeNode : Widget
     int Behavior() { return Widget::Behavior() | SnapInterior | CustomSizerAdd; }
     ImDrawList* DoDraw(UIContext& ctx);
     auto Properties()->std::vector<Prop>;
-    bool PropertyUI(int i, UIContext& ctx);
+    bool PropertyUI(PropCat cat, int i, UIContext& ctx);
     void DoExport(std::ostream& os, UIContext& ctx);
     void DoImport(const cpp::stmt_iterator& sit, UIContext& ctx);
     void CalcSizeEx(ImVec2 p1, UIContext& ctx);
@@ -185,12 +185,12 @@ struct MenuBar : Widget
 {
     MenuBar(UIContext& ctx);
     auto Clone(UIContext& ctx)->std::unique_ptr<Widget>;
-    int Behavior() { return NoOverlayPos; }
+    int Behavior() { return NoOverlayPos | NoCommon; }
     ImDrawList* DoDraw(UIContext& ctx);
     auto Properties()->std::vector<Prop>;
-    bool PropertyUI(int i, UIContext& ctx);
+    bool PropertyUI(PropCat cat, int i, UIContext& ctx);
     auto Events()->std::vector<Prop>;
-    bool EventUI(int i, UIContext& ctx);
+    bool EventUI(PropCat cat, int i, UIContext& ctx);
     void DoExport(std::ostream& os, UIContext& ctx);
     void DoImport(const cpp::stmt_iterator& sit, UIContext& ctx);
     void CalcSizeEx(ImVec2 p1, UIContext& ctx);
@@ -211,9 +211,9 @@ struct ContextMenu : Widget
     int Behavior() { return NoOverlayPos | NoContextMenu; }
     ImDrawList* DoDraw(UIContext& ctx);
     auto Properties()->std::vector<Prop>;
-    bool PropertyUI(int i, UIContext& ctx);
+    bool PropertyUI(PropCat cat, int i, UIContext& ctx);
     auto Events()->std::vector<Prop>;
-    bool EventUI(int i, UIContext& ctx);
+    bool EventUI(PropCat cat, int i, UIContext& ctx);
     void DoExport(std::ostream& os, UIContext& ctx);
     void ExportAllShortcuts(std::ostream& os, UIContext& ctx);
     void DoImport(const cpp::stmt_iterator& sit, UIContext& ctx);
@@ -235,13 +235,13 @@ struct MenuIt : Widget
 
     MenuIt(UIContext& ctx);
     auto Clone(UIContext& ctx)->std::unique_ptr<Widget>;
-    int Behavior() { return NoOverlayPos | NoContextMenu; }
+    int Behavior() { return NoOverlayPos | NoContextMenu | NoAccLabel; }
     ImDrawList* DoDraw(UIContext& ctx);
     void DoDrawTools(UIContext& ctx);
     auto Properties()->std::vector<Prop>;
-    bool PropertyUI(int i, UIContext& ctx);
+    bool PropertyUI(PropCat cat, int i, UIContext& ctx);
     auto Events()->std::vector<Prop>;
-    bool EventUI(int i, UIContext& ctx);
+    bool EventUI(PropCat cat, int i, UIContext& ctx);
     void DoExport(std::ostream& os, UIContext& ctx);
     void ExportShortcut(std::ostream& os, UIContext& ctx);
     void ExportAllShortcuts(std::ostream& os, UIContext& ctx);
@@ -265,7 +265,7 @@ struct Splitter : Widget
     int Behavior() { return Widget::Behavior() | SnapInterior | HasSizeX | HasSizeY | NoOverlayPos; }
     ImDrawList* DoDraw(UIContext& ctx);
     auto Properties()->std::vector<Prop>;
-    bool PropertyUI(int i, UIContext& ctx);
+    bool PropertyUI(PropCat cat, int i, UIContext& ctx);
     void DoExport(std::ostream& os, UIContext& ctx);
     void DoImport(const cpp::stmt_iterator& sit, UIContext& ctx);
     //void CalcSizeEx(ImVec2 p1, UIContext& ctx);
