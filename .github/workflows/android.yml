@@ -67,6 +67,11 @@ jobs:
             echo "::notice title=$so LOAD align::$ALIGN"
           done
           echo "::notice title=assets::$(unzip -l "$APK" | grep -c 'assets/style/\|assets/template/') files"
+          # The editor cannot start without these; fail loudly if staging broke.
+          for f in assets/style/android.ini assets/style/Roboto-Regular.ttf \
+                   assets/template/android/AndroidManifest.xml assets/template/glfw/main.cpp; do
+            unzip -l "$APK" "$f" > /dev/null || { echo "::error title=missing asset::$f"; exit 1; }
+          done
 
       - name: Verify 16 KB page alignment
         run: |

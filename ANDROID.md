@@ -132,6 +132,18 @@ declared in `android/app/build.gradle`.
 `.github/workflows/android.yml` builds the debug APK on every push, checks the
 16 KB alignment of the shared library and uploads the APK as an artifact.
 
+The current build on this branch (AGP 8.13.0, Gradle 8.14.3, NDK 27.3, JDK 17)
+produces:
+
+| Property | Value |
+| --- | --- |
+| APK | `app-debug.apk`, 16.4 MB |
+| ABIs | `arm64-v8a`, `x86_64` |
+| ELF `LOAD` alignment | `0x4000` (16 KB) on both ABIs |
+| `zipalign -c -P 16` | passes |
+| Packaged assets | 16 files (4 style + 6 fonts + 6 templates) |
+| Gradle distribution sha256 | `bd71102213493060956ec229d946beee57158dbd89d0e62b91bca0fa2c5f3531` (pinned in `gradle-wrapper.properties`) |
+
 ## 5. About NDK r17
 
 The port keeps the C++ **compilable with NDK r17**: `std::filesystem` is
@@ -170,8 +182,8 @@ part of the Android build:
 
 ## 7. Testing checklist
 
-Nothing here has run on a device yet; the code was only compile-checked. When
-the first APK is available, verify:
+The APK builds and passes the alignment/asset checks in CI, but **nothing has
+run on a device yet**. When the first APK is available, verify:
 
 1. First launch unpacks assets and opens the editor with the "Dark" style and
    Roboto fonts (no tofu boxes in the UI).
