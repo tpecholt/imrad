@@ -4580,6 +4580,8 @@ bool Selectable::EventUI(PropCat cat, int i, UIContext& ctx)
 
 Button::Button(UIContext& ctx)
 {
+    accRole = ACCESSKIT_ROLE_BUTTON;
+
     modalResult.add(" ", ImRad::None);
     modalResult.add$(ImRad::Ok);
     modalResult.add$(ImRad::Cancel);
@@ -4613,9 +4615,9 @@ std::unique_ptr<Widget> Button::Clone(UIContext& ctx)
 
 int Button::Behavior()
 {
-    int fl = Widget::Behavior();
+    int fl = Widget::Behavior() | NoAccLabel;
     if (!small)
-        fl |= HasSizeX | HasSizeY | NoAccLabel;
+        fl |= HasSizeX | HasSizeY;
     return fl;
 }
 
@@ -4697,6 +4699,12 @@ void Button::DoExport(std::ostream& os, UIContext& ctx)
     else
     {
         os << ";\n";
+    }
+
+    if (ctx.root->accEnable) {
+        os << ctx.ind << CppGen::ACCESS_KIT << ".SetItem(" << accRole.to_arg()
+            << ", " << GetAccLabel().to_arg() << ", " << accDescription.to_arg();
+        os << ");\n";
     }
 }
 
@@ -4983,6 +4991,7 @@ bool Button::EventUI(PropCat cat, int i, UIContext& ctx)
 
 CheckBox::CheckBox(UIContext& ctx)
 {
+    accRole = ACCESSKIT_ROLE_CHECK_BOX;
     if (ctx.createVars)
         checked.set_from_arg(ctx.codeGen->CreateVar("bool", "false", CppGen::Var::Interface));
 }
@@ -5046,6 +5055,12 @@ void CheckBox::DoExport(std::ostream& os, UIContext& ctx)
 
     if (!style_check.empty())
         os << ctx.ind << "ImGui::PopStyleColor();\n";
+
+    if (ctx.root->accEnable) {
+        os << ctx.ind << CppGen::ACCESS_KIT << ".SetItem(" << accRole.to_arg()
+            << ", " << GetAccLabel().to_arg() << ", " << accDescription.to_arg();
+        os << ", " << checked.to_arg() << ");\n";
+    }
 }
 
 void CheckBox::DoImport(const cpp::stmt_iterator& sit, UIContext& ctx)
@@ -5216,6 +5231,7 @@ bool CheckBox::EventUI(PropCat cat, int i, UIContext& ctx)
 
 RadioButton::RadioButton(UIContext& ctx)
 {
+    accRole = ACCESSKIT_ROLE_RADIO_BUTTON;
     value = "false";
 }
 
@@ -5279,6 +5295,13 @@ void RadioButton::DoExport(std::ostream& os, UIContext& ctx)
 
     if (!style_check.empty())
         os << ctx.ind << "ImGui::PopStyleColor();\n";
+
+    if (ctx.root->accEnable) {
+        os << ctx.ind << CppGen::ACCESS_KIT << ".SetRadioButton("
+            << GetAccLabel().to_arg() << ", " << accDescription.to_arg()
+            << ", \"" << value.to_arg() << "\", " << value.to_arg() << " == "
+            << valueID << ");\n";
+    }
 }
 
 void RadioButton::DoImport(const cpp::stmt_iterator& sit, UIContext& ctx)
@@ -5304,6 +5327,13 @@ void RadioButton::DoImport(const cpp::stmt_iterator& sit, UIContext& ctx)
 
         if (sit->kind == cpp::IfCallThenCall)
             onChange.set_from_arg(sit->callee2);
+    }
+    else if (sit->kind == cpp::CallExpr && starts_with(sit->callee, CppGen::ACCESS_KIT) &&
+        ends_with(sit->callee, ".SetRadioButton"))
+    {
+        if (sit->params.size() >= 2) {
+            accDescription.set_from_arg(sit->params[1]);
+        }
     }
 }
 
@@ -5465,6 +5495,7 @@ direct_val<ImRad::ImeType> Input::_imeAction = 0;
 
 Input::Input(UIContext& ctx)
 {
+    accRole = ACCESSKIT_ROLE_TEXT_INPUT;
     size_x = DEFAULT_ITEM_WIDTH;
     size_y = DEFAULT_ITEM_WIDTH / 2;
 
@@ -5804,6 +5835,17 @@ void Input::DoExport(std::ostream& os, UIContext& ctx)
         os << ctx.ind << "ImGui::PopStyleColor();\n";
     if (!style_popupBg.empty())
         os << ctx.ind << "ImGui::PopStyleColor();\n";
+
+    if (ctx.root->accEnable) {
+        os << ctx.ind << CppGen::ACCESS_KIT << ".SetItem(" << accRole.to_arg()
+            << ", " << GetAccLabel().to_arg() << ", " << accDescription.to_arg();
+        os << ", &" << value.to_arg() << ", ";
+        if (flags & ImGuiInputTextFlags_ReadOnly)
+            os << "ImRad::AccessKit::Item::ReadOnly";
+        else
+            os << "0";
+        os << ");\n";
+    }
 }
 
 void Input::DoImport(const cpp::stmt_iterator& sit, UIContext& ctx)
@@ -6167,7 +6209,12 @@ bool Input::PropertyUI(PropCat cat, int i, UIContext& ctx)
             changed = InputDirectValEnum(&type, fl, ctx);
             if (changed && value.has_single_variable())
             {
-                ctx.codeGen->ChangeVar(value.used_variables()[0], type.get_id(), "");
+                std::string tid = type.get_id();
+                ctx.codeGen->ChangeVar(value.used_variables()[0], tid, "");
+                if (tid == "int" || tid == "float" || tid == "double")
+                    accRole = ACCESSKIT_ROLE_NUMBER_INPUT;
+                else
+                    accRole = ACCESSKIT_ROLE_TEXT_INPUT;
             }
             break;
         case 3:
@@ -6310,6 +6357,7 @@ bool Input::EventUI(PropCat cat, int i, UIContext& ctx)
 
 Combo::Combo(UIContext& ctx)
 {
+    accRole = ACCESSKIT_ROLE_COMBO_BOX;
     size_x = DEFAULT_ITEM_WIDTH;
 
     if (ctx.createVars)
@@ -6386,6 +6434,12 @@ void Combo::DoExport(std::ostream& os, UIContext& ctx)
         }
         else
             os << ";\n";
+
+        if (ctx.root->accEnable) {
+            os << ctx.ind << CppGen::ACCESS_KIT << ".SetComboBox("
+                << GetAccLabel().to_arg() << ", " << accDescription.to_arg()
+                << ", &" << value.to_arg() << ", " << items.to_arg() << ");\n";
+        }
     }
     else
     {
@@ -6393,7 +6447,14 @@ void Combo::DoExport(std::ostream& os, UIContext& ctx)
             << value.to_arg() << ".c_str(), " << flags.to_arg() << "))\n";
         os << ctx.ind << "{\n";
         ctx.ind_up();
+        if (ctx.root->accEnable) {
+            os << ctx.ind << CppGen::ACCESS_KIT << ".BeginComboBox(" << GetAccLabel().to_arg()
+                << ", " << accDescription.to_arg() << ", &" << value.to_arg() << ");\n";
+        }
         os << ctx.ind << onDrawItems.to_arg() << ";\n";
+        if (ctx.root->accEnable) {
+            os << ctx.ind << CppGen::ACCESS_KIT << ".EndComboBox();\n";
+        }
         os << ctx.ind << "ImGui::EndCombo();\n";
         ctx.ind_down();
         os << ctx.ind << "}\n";
@@ -6458,6 +6519,28 @@ void Combo::DoImport(const cpp::stmt_iterator& sit, UIContext& ctx)
         sit->callee.compare(0, 5, "ImGui") && sit->callee.compare(0, 5, "ImRad"))
     {
         onDrawItems.set_from_arg(sit->callee);
+    }
+    else if (sit->kind == cpp::CallExpr && starts_with(sit->callee, CppGen::ACCESS_KIT) &&
+        ends_with(sit->callee, ".SetComboBox"))
+    {
+        if (sit->params.size()) {
+            accLabel.set_from_arg(sit->params[0]);
+            if (accLabel.display_string() == label.display_string())
+                *accLabel.access() = "";
+        }
+        if (sit->params.size() >= 2)
+            accDescription.set_from_arg(sit->params[1]);
+    }
+    else if (sit->kind == cpp::CallExpr && starts_with(sit->callee, CppGen::ACCESS_KIT) &&
+        ends_with(sit->callee, ".BeginComboBox"))
+    {
+        if (sit->params.size()) {
+            accLabel.set_from_arg(sit->params[0]);
+            if (accLabel.display_string() == label.display_string())
+                *accLabel.access() = "";
+        }
+        if (sit->params.size() >= 2)
+            accDescription.set_from_arg(sit->params[1]);
     }
 }
 

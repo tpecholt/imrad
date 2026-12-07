@@ -11,6 +11,7 @@ before you include this file in *one* C++ file to create implementation.
 #ifndef IMRAD_H_INTERFACE
 #define IMRAD_H_INTERFACE
 
+#include <cstdint>
 #include <string>
 #include <vector>
 #include <functional> //ModalPopup callback
@@ -483,6 +484,8 @@ struct AccessKit
     void BeginComboBox(const char* label, const char* desc, std::string* value, int flags = 0);
     void EndComboBox();
     void SetComboBox(const char* label, const char* desc, std::string* value, const std::vector<std::string>& items);
+    void SetComboBox(const char* label, const char* desc, std::string* value, const char* items);
+
     void SetRadioButton(const char* label, const char* desc, const char* groupLabel, bool value, int flags = 0);
     auto SetItem(accesskit_role role, const char* label, const char* desc, Item::value_type&& value = {}, int flags = 0) -> accesskit_node_id;
 
@@ -496,6 +499,7 @@ private:
     void BuildUpdate(accesskit_tree_update* update, accesskit_node* root);
     accesskit_node_id GenId();
     accesskit_node_id DoSetItem(accesskit_node_id id, accesskit_role role, const char* label, const char* desc, Item::value_type&& value, int flags, const ImVec2& rmin, const ImVec2& rmax);
+    void* GetComboPopup();
     static std::string GetValueStr(const Item& it);
     static double GetValueNumeric(const Item& it);
     static accesskit_node* BuildNode(const Item& it);
@@ -2394,26 +2398,29 @@ void AccessKit::EndComboBox()
 #endif
 }
 
-void AccessKit::SetComboBox(const char* label, const char* desc, std::string* value, const std::vector<std::string>& items)
+void* AccessKit::GetComboPopup()
 {
-#ifdef IMRAD_WITH_ACCESS_KIT
     ImGuiID popupId = ImHashStr("##ComboPopup", 0, ImGui::GetItemID());
     ImGuiWindow* window = nullptr;
     if (ImGui::IsPopupOpen(popupId, ImGuiPopupFlags_None)) {
         ImGuiContext& g = *GImGui;
         for (int i = 0; i < g.OpenPopupStack.Size; i++) {
             const ImGuiPopupData& pd = g.OpenPopupStack[i];
-            if (pd.PopupId == popupId && pd.Window) {
-                window = pd.Window;
-                break;
-            }
+            if (pd.PopupId == popupId && pd.Window)
+                return pd.Window;
         }
     }
+    return nullptr;
+}
+
+void AccessKit::SetComboBox(const char* label, const char* desc, std::string* value, const std::vector<std::string>& items)
+{
+#ifdef IMRAD_WITH_ACCESS_KIT
+    ImGuiWindow* window = (ImGuiWindow*)GetComboPopup();
     if (!window) {
         SetItem(ACCESSKIT_ROLE_COMBO_BOX, label, desc, value);
         return;
     }
-
     BeginComboBox(label, desc, value);
     float sp2 = 0.5f * ImGui::GetStyle().ItemSpacing.y;
     float h = ImGui::GetFontSize() + ImGui::GetStyle().ItemSpacing.y;
@@ -2423,6 +2430,30 @@ void AccessKit::SetComboBox(const char* label, const char* desc, std::string* va
         ImGuiID id = window->GetID(items[i].c_str());
         float y = window->WorkRect.Min.y + i * h - sp2 - window->Scroll.y;
         DoSetItem(id, ACCESSKIT_ROLE_LIST_BOX_OPTION, items[i].c_str(), "", {}, 0, ImVec2{rminx, y}, ImVec2{rmaxx, y + h});
+    }
+    EndComboBox();
+#endif
+}
+
+void AccessKit::SetComboBox(const char* label, const char* desc, std::string* value, const char* items)
+{
+#ifdef IMRAD_WITH_ACCESS_KIT
+    ImGuiWindow* window = (ImGuiWindow*)GetComboPopup();
+    if (!window) {
+        SetItem(ACCESSKIT_ROLE_COMBO_BOX, label, desc, value);
+        return;
+    }
+    BeginComboBox(label, desc, value);
+    float sp2 = 0.5f * ImGui::GetStyle().ItemSpacing.y;
+    float h = ImGui::GetFontSize() + ImGui::GetStyle().ItemSpacing.y;
+    float rminx = window->WorkRect.Min.x;
+    float rmaxx = window->WorkRect.Max.x;
+    const char* p = items;
+    for (int = 0; *p; ++i) {
+        ImGuiID id = window->GetID(p);
+        float y = window->WorkRect.Min.y + i * h - sp2 - window->Scroll.y;
+        DoSetItem(id, ACCESSKIT_ROLE_LIST_BOX_OPTION, p, "", {}, 0, ImVec2{ rminx, y }, ImVec2{ rmaxx, y + h });
+        p += strlen(p) + 1;
     }
     EndComboBox();
 #endif
