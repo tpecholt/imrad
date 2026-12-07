@@ -98,6 +98,9 @@ target_compile_options(imrad_core PRIVATE -Wno-unused-parameter)
 # ---------------------------------------------------------------------------
 add_library(imrad SHARED
     ${SRC_DIR}/app/main_android.cpp
+    # native_app_glue ships as a source file; prebuilt .a files were removed
+    # from the NDK, so compile it together with the activity.
+    ${ANDROID_NDK}/sources/android/native_app_glue/android_native_app_glue.c
 )
 target_include_directories(imrad PRIVATE
     ${SRC_DIR}
@@ -111,7 +114,6 @@ target_link_libraries(imrad PRIVATE
     log
     EGL
     GLESv3
-    ${ANDROID_NDK}/sources/android/native_app_glue/libnative_app_glue.a
 )
 
 # 16 KB page size support (Android 15+). NDK r28+ is aligned by default; for
