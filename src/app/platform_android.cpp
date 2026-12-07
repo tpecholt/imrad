@@ -11,6 +11,8 @@
 #include "utils.h"
 #include "version_android.h" // IMRAD_ASSETS_VERSION
 
+#include <imgui.h> // IM_ALLOC / IM_FREE
+
 #include <android/log.h>
 #include <android/asset_manager.h>
 #include <android_native_app_glue.h>
@@ -129,6 +131,32 @@ static void UnpackAssetsOnce(const std::string& root, const char* versionTag)
 
     std::ofstream fo(u8path(markerPath), std::ios::trunc);
     fo << versionTag << "\n";
+}
+
+// Required by imrad.h: the library asks the platform for a file that is
+// bundled in assets/ rather than present on disk. The caller owns the buffer
+// (IM_ALLOC, freed by ImGui's allocator).
+std::pair<void*, int> GetAndroidAsset(const char* filename)
+{
+    std::pair<void*, int> ret(nullptr, 0);
+    AAssetManager* mgr = Assets();
+    if (!mgr)
+        return ret;
+    AAsset* asset = AAssetManager_open(mgr, filename, AASSET_MODE_BUFFER);
+    if (!asset)
+        return ret;
+    off64_t length = AAsset_getLength64(asset);
+    void* data = IM_ALLOC((size_t)length);
+    int64_t read = AAsset_read(asset, data, (size_t)length);
+    AAsset_close(asset);
+    if (read != length)
+    {
+        IM_FREE(data);
+        return ret;
+    }
+    ret.first = data;
+    ret.second = (int)length;
+    return ret;
 }
 
 std::string GetRootPath()

@@ -92,6 +92,10 @@ Java_com_example_imrad_MainActivity_OnSpecialKey(JNIEnv*, jobject, jint code)
     ImGuiKey key = code == 4 ? ImGuiKey_AppBack : ImGuiKey_AppForward;
     ImGui::GetIO().AddKeyEvent(key, true);
     ImGui::GetIO().AddKeyEvent(key, false);
+    // The back gesture also arrives as ImGuiKey_AppBack, so editors and the
+    // in-app navigation can react to it the same way as on desktop.
+    if (code == 4)
+        g_backPressed = true;
 }
 
 // Back button: close the topmost popup, otherwise ask the editor to shut down.
@@ -250,14 +254,17 @@ static void PlatformInit(struct android_app* app)
         InitPlatform();
         rootPath = GetRootPath();
 
+        // DPI must be known before the style (and its fonts) is loaded, so the
+        // display info is queried first. InitPlatform() has already set the
+        // asset manager root, which is why this can happen after it.
         GetDisplayInfo();
         io.MouseDragThreshold *= ImRad::GetUserData().dpiScale;
 
         InitEditorCore();
-        // The editor draws its own chrome; use the dark theme until the style
-        // files from assets are loaded by the core.
-        ImGui::GetStyle().ScaleAllSizes(ImRad::GetUserData().dpiScale);
-        ImGui::GetStyle().FontScaleDpi = ImRad::GetUserData().dpiScale;
+        // InitEditorCore() ran before the window existed; reload the style now
+        // that the device DPI is known so fonts are rasterized at the correct
+        // size.
+        reloadStyle = true;
     }
 }
 

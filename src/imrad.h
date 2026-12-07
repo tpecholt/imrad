@@ -544,6 +544,8 @@ const char* Translate(const char* context, const char* text, const char* plural,
 
 #include <memory>
 #include <fstream>
+#include <iterator> //std::istreambuf_iterator
+#include <algorithm> //std::remove
 #include <iomanip>
 #include <sstream>
 #include <imgui_internal.h> //CurrentItemFlags, GetCurrentWindow, GetCurrentContext, PushOverrideID
@@ -1630,8 +1632,19 @@ Texture LoadTextureFromFile(const std::string& filename, bool linearX, bool line
     Texture tex;
     unsigned char* image_data = nullptr;
 #ifdef ANDROID
-    auto image = GetAndroidAsset(filename.c_str());
-    image_data = stbi_load_from_memory(image.first, image.second, &tex.w, &tex.h, NULL, 4);
+    // ImRAD on Android unpacks assets/ into writable storage and works with
+    // real paths; fall back to the asset manager for files that were not
+    // unpacked (e.g. generated code loading a bundled asset by name).
+    auto tmp = u8path(filename);
+    if (imrad_fs::exists(tmp))
+    {
+        image_data = stbi_load(u8string(tmp).c_str(), &tex.w, &tex.h, NULL, 4);
+    }
+    else
+    {
+        auto image = GetAndroidAsset(filename.c_str());
+        image_data = stbi_load_from_memory(image.first, image.second, &tex.w, &tex.h, NULL, 4);
+    }
 #else
 #ifdef IMRAD_WITH_MINIZIP
     if (!filename.compare(0, 4, "zip:"))
@@ -1783,8 +1796,17 @@ void LoadStyle(const std::string& spath, float fontScaling, ImGuiStyle* dst, std
     auto stylePath = u8path(spath);
 
 #ifdef ANDROID
-    auto styleData = GetAndroidAsset(spath.c_str());
-    std::string styleStr((const char*)styleData.first, styleData.second);
+    std::string styleStr;
+    if (imrad_fs::exists(stylePath))
+    {
+        std::ifstream styleFile(stylePath, std::ios::binary);
+        styleStr.assign(std::istreambuf_iterator<char>(styleFile), std::istreambuf_iterator<char>());
+    }
+    else
+    {
+        auto styleData = GetAndroidAsset(spath.c_str());
+        styleStr.assign((const char*)styleData.first, styleData.second);
+    }
     styleStr.erase(std::remove(styleStr.begin(), styleStr.end(), '\r'), styleStr.end());
     std::istringstream fin(styleStr);
 #else
@@ -1917,8 +1939,15 @@ void LoadStyle(const std::string& spath, float fontScaling, ImGuiStyle* dst, std
                 auto fpath = u8path(fname);
                 if (fpath.is_relative())
                     fpath = stylePath.parent_path() / fpath;
-                auto font_data = GetAndroidAsset(u8string(fpath).c_str());
-                font = io.Fonts->AddFontFromMemoryTTF(font_data.first, font_data.second, size * fontScaling, &cfg);
+                if (imrad_fs::exists(fpath))
+                {
+                    font = io.Fonts->AddFontFromFileTTF(u8string(fpath).c_str(), size * fontScaling, &cfg);
+                }
+                else
+                {
+                    auto font_data = GetAndroidAsset(u8string(fpath).c_str());
+                    font = io.Fonts->AddFontFromMemoryTTF(font_data.first, font_data.second, size * fontScaling, &cfg);
+                }
 #else
 #ifdef IMRAD_WITH_MINIZIP
                 if (!fname.compare(0, 4, "zip:"))
