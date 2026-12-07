@@ -43,11 +43,16 @@ jobs:
       # gradle-wrapper.properties when pinning is desired.
       - name: Print Gradle distribution checksum
         run: |
-          curl -fsSL https://services.gradle.org/distributions/gradle-8.14.3-bin.zip.sha256
+          curl -fsSL https://services.gradle.org/distributions/gradle-8.14.3-bin.zip.sha256 \
+            | tee gradle-sha256.txt
 
       - name: Build debug APK
         working-directory: android
-        run: ./gradlew --no-daemon :app:assembleDebug
+        # Tee the output so the build log can be attached as an artifact even
+        # when the job fails (job logs are not always retrievable).
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon --stacktrace :app:assembleDebug 2>&1 | tee ../gradle.log
 
       - name: Verify 16 KB page alignment
         run: |
@@ -60,7 +65,18 @@ jobs:
             readelf -lW "$so" | grep LOAD
           done
 
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-log
+          path: |
+            gradle.log
+            gradle-sha256.txt
+          if-no-files-found: warn
+
       - uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: imrad-android-debug
           path: android/app/build/outputs/apk/debug/*.apk
