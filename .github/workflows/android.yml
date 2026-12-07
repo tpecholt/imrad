@@ -72,7 +72,13 @@ jobs:
         run: |
           if [ -f gradle.log ]; then
             grep -n -m1 -A12 -E "What went wrong|FAILURE:" gradle.log || true
-            MSG=$(grep -m1 -A8 -E "What went wrong" gradle.log | tr '\n' ' ' | cut -c1-900)
+            # Compiler diagnostics: the first N lines that look like errors.
+            ERRS=$(grep -E "error:|fatal error:|undefined reference|ninja: build stopped" gradle.log \
+              | head -12 | tr '\n' '|' | cut -c1-1100)
+            if [ -n "$ERRS" ]; then
+              echo "::error title=Native build failed::$ERRS"
+            fi
+            MSG=$(grep -m1 -A6 -E "What went wrong" gradle.log | tr '\n' ' ' | cut -c1-600)
             echo "::error title=Gradle build failed::$MSG"
           fi
 
