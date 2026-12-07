@@ -58,6 +58,13 @@ target_include_directories(imgui PUBLIC
 target_link_libraries(imgui PUBLIC freetype)
 
 # ---------------------------------------------------------------------------
+# Generated version header (the desktop build uses configure_file for this)
+# ---------------------------------------------------------------------------
+set(IMRAD_VERSION_STRING "0.10-WIP")
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/version.h
+     "#define IMRAD_VERSION \"${IMRAD_VERSION_STRING}\"\n")
+
+# ---------------------------------------------------------------------------
 # Editor core (everything except the GLFW front end)
 # ---------------------------------------------------------------------------
 # src/imrad.cpp contains the editor logic and the desktop main(). main() is
@@ -69,6 +76,7 @@ list(APPEND IMRAD_CORE_SOURCES ${SRC_DIR}/app/platform_android.cpp)
 
 add_library(imrad_core STATIC ${IMRAD_CORE_SOURCES})
 target_include_directories(imrad_core PUBLIC
+    ${CMAKE_CURRENT_BINARY_DIR}
     ${SRC_DIR}
     ${SRC_DIR}/app
     ${IMGUI_DIR}
