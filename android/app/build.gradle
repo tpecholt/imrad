@@ -117,6 +117,8 @@ def mergeEditorAssets = tasks.register("mergeEditorAssets", Sync) {
 
 androidComponents {
     onVariants(selector().all()) { variant ->
-        variant.sources.assets.addGeneratedSourceDirectory(mergeEditorAssets, { it.destinationDir })
+        // The task must expose a DirectoryProperty, not the plain File in
+        // destinationDir; destinationDirectory is the Gradle 8+ property.
+        variant.sources.assets.addGeneratedSourceDirectory(mergeEditorAssets, { it.destinationDirectory })
     }
 }
