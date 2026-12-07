@@ -1,0 +1,106 @@
+plugins {
+    id 'com.android.application'
+}
+
+// ---------------------------------------------------------------------------
+// Toolchain configuration
+// ---------------------------------------------------------------------------
+// The Android port is written so it *compiles* with old NDKs (r17), which is
+// why std::filesystem is replaced by the vendored ghc::filesystem. However an
+// app that must run on Android 15/16 and be installable from Google Play has
+// to satisfy two newer requirements that r17 cannot meet:
+//
+//   * 16 KB page size  -> NDK r27 with -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON
+//                         (or r28+, which is aligned by default)
+//   * targetSdk 36     -> AGP 8.13, which in turn needs NDK >= r23
+//
+// The default below is therefore a current NDK. Override it for an old-NDK
+// experiment with: ./gradlew assembleDebug -PimradNdkVersion=17.2.4988734
+def imradNdkVersion = project.findProperty("imradNdkVersion") ?: "27.3.13750724"
+
+android {
+    namespace "com.example.imrad"
+    compileSdk 36
+
+    ndkVersion imradNdkVersion
+
+    defaultConfig {
+        applicationId "com.example.imrad"
+        // 26 = Android 8.0. The app uses only APIs available in the NDK for
+        // that level, and it keeps the range wide while still meeting the
+        // modern Play requirements. Bump to 29 (Android 10) if you prefer to
+        // drop pre-10 devices; nothing in the code depends on the lower bound.
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName "0.10-WIP"
+
+        ndk {
+            // 16 KB page alignment applies to the 64-bit ABIs only.
+            abiFilters "arm64-v8a", "x86_64"
+        }
+
+        externalNativeBuild {
+            cmake {
+                arguments "-DIMRAD_ANDROID=ON"
+                cppFlags "-std=c++17"
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path "CMakeLists.txt"
+            version "3.22.1"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // The editor is a tool, not a store app: keep debugging symbols
+            // useful and skip R8 to avoid surprises with the reflection-free
+            // but large C++ driven UI.
+            ndk {
+                debugSymbolLevel "none"
+            }
+        }
+    }
+
+    packagingOptions {
+        // Uncompressed .so files are required for 16 KB devices so the loader
+        // can map them directly; AGP >= 8.5.1 aligns them in the zip.
+        jniLibs {
+            useLegacyPackaging = false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        prefab false
+    }
+
+    // Ship the editor's runtime data (styles, fonts, templates) as assets so
+    // the native side can unpack them into the app's private directory.
+    sourceSets {
+        main {
+            assets.srcDirs += ["${rootDir}/../style", "${rootDir}/../template"]
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Static sources copied from the desktop build
+// ---------------------------------------------------------------------------
+// Rather than duplicating third-party code in the repository, the Android
+// build lists exactly the files it needs from 3rdparty/. Keep this list in
+// sync with the desktop cmake/ modules.
+def repoRoot = file("${rootDir}/..")
+
+tasks.register("prepareAndroidSources") {
+    description "Assembles the native source tree for the Android build"
+}

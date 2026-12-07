@@ -525,9 +525,25 @@ const char* Translate(const char* context, const char* text, const char* plural,
 
 #ifdef IMRAD_H_IMPLEMENTATION
 
+// Filesystem used by the style/asset loading helpers below. On Android the
+// build targets old NDKs where libc++ has no std::filesystem yet, so the
+// vendored ghc::filesystem is used instead. This is the same selection the
+// editor itself makes (see src/utils.h).
+#if !defined(ANDROID) && defined(__has_include)
+  #if __has_include(<filesystem>)
+    #define IMRAD_H_HAVE_STD_FILESYSTEM 1
+  #endif
+#endif
+#ifdef IMRAD_H_HAVE_STD_FILESYSTEM
+  #include <filesystem>
+  namespace imrad_fs = std::filesystem;
+#else
+  #include <ghc/filesystem.hpp>
+  namespace imrad_fs = ghc::filesystem;
+#endif
+
 #include <memory>
 #include <fstream>
-#include <filesystem>
 #include <iomanip>
 #include <sstream>
 #include <imgui_internal.h> //CurrentItemFlags, GetCurrentWindow, GetCurrentContext, PushOverrideID
@@ -1655,18 +1671,20 @@ Texture LoadTextureFromFile(const std::string& filename, bool linearX, bool line
 }
 #endif
 
-std::filesystem::path u8path(const std::string& s)
+imrad_fs::path u8path(const std::string& s)
 {
-#if CPLUSPLUS >= 202002L
-    return std::filesystem::path((const char8_t*)s.data(), (const char8_t*)s.data() + s.size());
+#if CPLUSPLUS >= 202002L && defined(IMRAD_H_HAVE_STD_FILESYSTEM)
+    return imrad_fs::path((const char8_t*)s.data(), (const char8_t*)s.data() + s.size());
+#elif defined(IMRAD_H_HAVE_STD_FILESYSTEM)
+    return imrad_fs::u8path(s);
 #else
-    return std::filesystem::u8path(s);
+    return imrad_fs::u8path(s.c_str());
 #endif
 }
 
-std::string u8string(const std::filesystem::path& p)
+std::string u8string(const imrad_fs::path& p)
 {
-#if CPLUSPLUS >= 202002L
+#if CPLUSPLUS >= 202002L && defined(IMRAD_H_HAVE_STD_FILESYSTEM)
     return std::string((const char*)p.u8string().data());
 #else
     return p.u8string();

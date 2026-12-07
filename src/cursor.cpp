@@ -1,8 +1,18 @@
 #include "cursor.h"
 #include "utils.h"
+#ifndef ANDROID
 #include <GLFW/glfw3.h>
+#endif
 #include <vector>
 #include <stdint.h>
+
+#ifdef ANDROID
+// Touch-only platform: there is no mouse cursor to change.
+void SetDefaultCursor() {}
+void SetWaitCursor() {}
+void SetCrossCursor() {}
+void DestroyCursors() {}
+#else
 
 const unsigned char CUSTOM_BUSY_CURSOR[] = {
     "\x11\x16\x0\x0"
@@ -103,3 +113,5 @@ void DestroyCursors()
     curWait.~WrappedCursor();
     curCross.~WrappedCursor();
 }
+
+#endif //!ANDROID

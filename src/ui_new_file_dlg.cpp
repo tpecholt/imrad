@@ -6,7 +6,9 @@
 #include "node_window.h"
 #include "cursor.h"
 #include <imgui_internal.h>
+#ifndef ANDROID
 #include <httplib.h>
+#endif
 
 NewFileDlg newFileDlg;
 
@@ -276,6 +278,11 @@ void NewFileDlg::Category_Change()
             ~WaitCursor() { SetDefaultCursor(); }
         } wc;
 
+#ifdef ANDROID
+        // The GitHub template browser needs HTTPS (OpenSSL) which is not
+        // shipped on Android; the local templates are still available.
+        return;
+#else
         try {
             items.clear();
             httplib::Headers hs;
@@ -334,6 +341,7 @@ void NewFileDlg::Category_Change()
             //OpenSSL likely not installed
             return;
         }
+#endif //!ANDROID
     }
     else
     {

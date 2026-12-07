@@ -6,7 +6,9 @@
 #include "utils.h"
 #include "stx.h"
 #include <IconsFontAwesome6.h>
+#ifndef ANDROID
 #include <unzip.h>
+#endif
 
 SelectResource selectResource;
 
@@ -181,6 +183,11 @@ void SelectResource::CustomWidget_Draw(const ImRad::CustomWidgetArgs& args)
 void SelectResource::ReadZip()
 {
     items.clear();
+#ifdef ANDROID
+    // Zipped resource archives need minizip, which the Android build does not
+    // ship. Plain image files are still selectable through the file browser.
+    return;
+#else
     unzFile zipfh = unzOpen(zipFile.c_str());
     if (!zipfh)
         return;
@@ -211,4 +218,5 @@ void SelectResource::ReadZip()
         return a < b;
         });
     unzClose(zipfh);
+#endif
 }

@@ -1,4 +1,4 @@
-﻿#include "node_standard.h"
+#include "node_standard.h"
 /**/#include "node_container.h"
 /**/#include "node_extra.h"
 #include "stx.h"
@@ -9,8 +9,11 @@
 #include "ui_combo_dlg.h"
 #include "ui_input_name.h"
 #include "ui_select_resource.h"
+#include "platform.h"
 #include <misc/cpp/imgui_stdlib.h>
+#ifndef ANDROID
 #include <nfd.h>
+#endif
 #include <algorithm>
 #include <array>
 
@@ -7309,17 +7312,13 @@ bool Image::PickFileName(UIContext& ctx)
         return false;
     }
 
-    nfdchar_t *outPath = NULL;
-    nfdfilteritem_t filterItem[2] = {
-        { "All Images (*.bmp; *.gif; *.jpg; *.png; *.tga)", "bmp,gif,jpg,jpeg,png,tga" },
-        { "Resource Files (*.res; *.zip)", "res,zip" },
-    };
-    nfdresult_t result = NFD_OpenDialog(&outPath, filterItem, std::size(filterItem), nullptr);
-    if (result != NFD_OKAY)
+    std::string picked = OpenFileDialog({
+        "All Images (*.bmp; *.gif; *.jpg; *.png; *.tga)|bmp,gif,jpg,jpeg,png,tga",
+        "Resource Files (*.res; *.zip)|res,zip" });
+    if (picked == "")
         return false;
 
-    auto outp = u8path(outPath);
-    NFD_FreePath(outPath);
+    auto outp = u8path(picked);
     outp = fs::relative(outp, u8path(ctx.workingDir));
     fs::path rpath = outp.relative_path(); //without C:/
     outp.clear();

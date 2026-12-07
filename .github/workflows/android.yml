@@ -1,0 +1,60 @@
+name: android
+
+# Builds the ImRAD editor for Android and uploads a debug APK.
+#
+# The native part needs the Android NDK, which is not part of a plain ubuntu
+# runner, so the job installs the SDK packages it needs explicitly.
+
+on:
+  push:
+    branches: [main, "arena/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platform-tools" \
+            "platforms;android-36" \
+            "build-tools;35.0.0" \
+            "cmake;3.22.1" \
+            "ndk;27.3.13750724"
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew --no-daemon :app:assembleDebug
+
+      - name: Verify 16 KB page alignment
+        run: |
+          APK=$(find android/app/build/outputs/apk/debug -name "*.apk" | head -1)
+          echo "APK: $APK"
+          unzip -o -q "$APK" -d apk-out
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 "$APK"
+          for so in apk-out/lib/arm64-v8a/*.so; do
+            echo "== $so"
+            readelf -lW "$so" | grep LOAD
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: imrad-android-debug
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

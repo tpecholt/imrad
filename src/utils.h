@@ -4,8 +4,24 @@
 #include <imgui.h>
 #include <iostream>
 #include <vector>
-#include <filesystem>
-namespace fs = std::filesystem;
+
+// std::filesystem is only available in libc++ from NDK r22 on. The Android
+// port must also build with older NDKs (r17), so fall back to the vendored
+// single-header ghc::filesystem there. See 3rdparty/ghc-filesystem.
+#if !defined(ANDROID) && defined(__has_include)
+  #if __has_include(<filesystem>)
+    #define IMRAD_HAVE_STD_FILESYSTEM 1
+  #endif
+#endif
+
+#ifdef IMRAD_HAVE_STD_FILESYSTEM
+  #include <filesystem>
+  namespace fs = std::filesystem;
+#else
+  #include <ghc/filesystem.hpp>
+  namespace fs = ghc::filesystem;
+  #define IMRAD_FS_IS_GHC 1
+#endif
 
 #include <version.h>
 inline const std::string VER_STR = "ImRAD " IMRAD_VERSION;
@@ -16,7 +32,9 @@ inline const std::string DEFAULT_CFG_NAME = "(Default)";
 
 struct GLFWwindow;
 extern float uiFontSize;
+#ifndef ANDROID
 extern GLFWwindow* glfwWindow;
+#endif
 enum ProgramState { Run, Init, Shutdown };
 extern ProgramState programState;
 

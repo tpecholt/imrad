@@ -1,5 +1,7 @@
-﻿#include "platform.h"
+#include "platform.h"
 #include "utils.h"
+#ifndef ANDROID
+
 #ifdef _WIN32
   #define WIN32_LEAN_AND_MEAN
   #include <Windows.h>
@@ -14,6 +16,7 @@
 #endif
 #include <GLFW/glfw3.h>
 #include <GLFW/glfw3native.h>
+#include <backends/imgui_impl_glfw.h>
 #include <nfd.h>
 #include <thread>
 #include <filesystem>
@@ -175,3 +178,45 @@ void InitStylesWatcher(std::function<void()> fun)
     stylesWatcher.detach();
 #endif
 }
+
+bool HasNativeFileDialogs()
+{
+    return true;
+}
+
+float GetContentScale()
+{
+    return ImGui_ImplGlfw_GetContentScaleForMonitor(glfwGetPrimaryMonitor());
+}
+
+void GetMonitorDpi(float* dpi, float* contentScale)
+{
+    GLFWmonitor* monitor = glfwGetPrimaryMonitor();
+    const GLFWvidmode* mode = glfwGetVideoMode(monitor);
+    int width_mm, height_mm;
+    glfwGetMonitorPhysicalSize(monitor, &width_mm, &height_mm);
+    float xscale, yscale;
+    glfwGetMonitorContentScale(monitor, &xscale, &yscale);
+    *dpi = (float)mode->width / width_mm * 25.4f;
+    *contentScale = xscale;
+}
+
+std::string GetUserPath()
+{
+    return ""; //no restriction on desktop
+}
+
+void InitPlatform()
+{
+}
+
+bool OpenInShell(const std::string& path)
+{
+    return ShellExec(path);
+}
+
+void PlatformFrame()
+{
+}
+
+#endif //!ANDROID

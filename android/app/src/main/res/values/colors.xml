@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Matches the clear color used by the native renderer. -->
+    <color name="imrad_background">#FF303B42</color>
+    <color name="imrad_icon_background">#FF1B2228</color>
+</resources>

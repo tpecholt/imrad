@@ -1,4 +1,5 @@
 #include "utils.h"
+#include "platform.h"
 #include "node_standard.h"
 #include "binding_input.h"
 #if WIN32
@@ -10,7 +11,9 @@
 #undef max
 
 float uiFontSize = 15;
+#ifndef ANDROID
 GLFWwindow* glfwWindow = nullptr;
+#endif
 ProgramState programState;
 
 //ImRAD 0.10-WIP -> 1000
@@ -34,8 +37,10 @@ int ParseVersion(const std::string& str)
 
 bool ShellExec(const std::string& path)
 {
-#ifdef WIN32
+#if defined(WIN32)
     return (uintptr_t)ShellExecuteW(nullptr, L"open", u8path(path).c_str(), nullptr, nullptr, SW_SHOWNORMAL) > 32;
+#elif defined(ANDROID)
+    return OpenInShell(path); //implemented in app/platform_android.cpp
 #else
     return system(("xdg-open " + path).c_str()) == 0;
 #endif
@@ -229,8 +234,10 @@ std::string Replace(std::string_view s, std::string_view sold, std::string_view 
 
 fs::path u8path(std::string_view s)
 {
-#if __cplusplus >= 202002L
+#if __cplusplus >= 202002L && !defined(IMRAD_FS_IS_GHC)
     return fs::path((const char8_t*)s.data(), (const char8_t*)s.data() + s.size());
+#elif defined(IMRAD_FS_IS_GHC)
+    return fs::u8path(s.data());
 #else
     return fs::u8path(s);
 #endif
@@ -238,7 +245,7 @@ fs::path u8path(std::string_view s)
 
 std::string u8string(const fs::path& p)
 {
-#if __cplusplus >= 202002L
+#if __cplusplus >= 202002L && !defined(IMRAD_FS_IS_GHC)
     return std::string((const char*)p.u8string().data());
 #else
     return p.u8string();
@@ -247,7 +254,7 @@ std::string u8string(const fs::path& p)
 
 std::string generic_u8string(const fs::path& p)
 {
-#if __cplusplus >= 202002L
+#if __cplusplus >= 202002L && !defined(IMRAD_FS_IS_GHC)
     return std::string((const char*)p.generic_u8string().data());
 #else
     return p.generic_u8string();

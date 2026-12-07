@@ -9,7 +9,6 @@
 #include <imgui_internal.h>
 #include <misc/cpp/imgui_stdlib.h>
 #include <IconsFontAwesome6.h>
-#include <backends/imgui_impl_glfw.h>
 #include <backends/imgui_impl_opengl3.h>
 #include <iostream>
 #include <fstream>
@@ -17,9 +16,14 @@
 #if defined(IMGUI_IMPL_OPENGL_ES2)
 #include <GLES2/gl2.h>
 #endif
+#ifndef ANDROID
 #include <GLFW/glfw3.h> // Will drag system OpenGL headers
+#include <backends/imgui_impl_glfw.h>
+#endif
+#ifndef ANDROID
 #include <httplib.h>
 #include <nfd.h>
+#endif
 
 #include "cursor.h"
 #include "node_standard.h"
@@ -43,6 +47,8 @@
 #include "ui_configuration_dlg.h"
 #include "ui_new_style.h"
 #include "ui_text_edit.h"
+#include "ui_file_browser.h"
+#include "app/editor_core.h"
 
 #define IMRAD_H_IMPLEMENTATION
 #include "imrad.h"
@@ -139,10 +145,12 @@ std::vector<std::pair<std::string, std::vector<TB_Button>>> tbButtons{
     }},
 };
 
+#ifndef ANDROID
 static void glfw_error_callback(int error, const char* description)
 {
     std::cerr << "ERROR: " << description << std::endl;
 }
+#endif
 
 //CancelShutdown identifier is used in winuser.h
 void DoCancelShutdown()
@@ -150,7 +158,12 @@ void DoCancelShutdown()
     if (programState != Shutdown)
         return;
 
+#ifndef ANDROID
     glfwSetWindowShouldClose(glfwWindow, false);
+#else
+    // Android has no window close button: cancelling shutdown means going
+    // back to Run unconditionally.
+#endif
     programState = Run;
     ImGui::GetIO().IniFilename = INI_FILE_NAME;
 }
@@ -315,11 +328,24 @@ void CopyFileReplace(const std::string& from, const std::string& to, std::vector
     }
 }
 
+void DoNewTemplateAt(int type, const std::string& name, const std::string& outPath);
+
 void DoNewTemplate(int type, const std::string& name)
 {
+    if (!HasNativeFileDialogs())
+    {
+        fileBrowser.Open(FileBrowser::Kind::Source, FileBrowser::Mode::Save, "main.cpp",
+            [type, name](const std::string& path) { DoNewTemplateAt(type, name, path); });
+        return;
+    }
     std::string outPath = SaveFileDialog("main.cpp", { "Source code|cpp" });
     if (outPath == "")
         return;
+    DoNewTemplateAt(type, name, outPath);
+}
+
+void DoNewTemplateAt(int type, const std::string& name, const std::string& outPath)
+{
     fs::path p = u8path(outPath);
     if (!p.has_extension())
         p.replace_extension(".cpp");
@@ -476,12 +502,30 @@ bool DoOpenFile(const std::string& path, std::string* errs = nullptr)
     return true;
 }
 
-void OpenFile()
-{
-    std::string outPath = OpenFileDialog({ "Headers|h,hpp" });
-    if (outPath == "")
-        return;
+// ---------------------------------------------------------------------------
+// File request entry points. On desktop they forward to the native dialogs, on
+// Android (HasNativeFileDialogs() == false) they open the built-in browser.
+// Forward declarations; the implementations live further down because they
+// need the file-opening helpers.
+// ---------------------------------------------------------------------------
 
+void OpenFileNative();
+void OpenFile();
+void OpenFileAt(const std::string& outPath);
+
+void RequestOpenFile()
+{
+    if (HasNativeFileDialogs())
+        OpenFileNative();
+    else
+        fileBrowser.Open(FileBrowser::Kind::Header, FileBrowser::Mode::Open, "",
+                         [](const std::string& path) { OpenFileAt(path); });
+}
+
+// Opens `outPath` as a new tab. Shared by the native dialog and the built-in
+// browser so both paths behave identically.
+void OpenFileAt(const std::string& outPath)
+{
     ctx.mode = UIContext::NormalSelection;
     ctx.selected.clear();
     auto it = stx::find_if(fileTabs, [&](const File& f) { return f.fname == outPath; });
@@ -505,6 +549,14 @@ void OpenFile()
     else {
         DoOpenFile(outPath);
     }
+}
+
+void OpenFileNative()
+{
+    std::string outPath = OpenFileDialog({ "Headers|h,hpp" });
+    if (outPath == "")
+        return;
+    OpenFileAt(outPath);
 }
 
 enum {
@@ -566,13 +618,8 @@ void CloseFile(int flags)
 
 void DoSaveFile(int flags)
 {
-    GLFWmonitor* monitor = glfwGetPrimaryMonitor();
-    const GLFWvidmode* mode = glfwGetVideoMode(monitor);
-    int width_mm, height_mm;
-    glfwGetMonitorPhysicalSize(monitor, &width_mm, &height_mm);
-    float xscale, yscale;
-    glfwGetMonitorContentScale(monitor, &xscale, &yscale);
-    float dpi = (float)mode->width / width_mm * 25.4f;
+    float dpi = 0, xscale = 1;
+    GetMonitorDpi(&dpi, &xscale);
     std::ostringstream os;
     os << dpi << "," << xscale;
 
@@ -619,6 +666,8 @@ void DoSaveFile(int flags)
         DoCloseFile(flags);
 }
 
+void SaveFileAsAt(const std::string& outPath, int flags);
+
 bool SaveFileAs(int flags)
 {
     std::string outPath = SaveFileDialog("", { "Header File|h,hpp" });
@@ -626,12 +675,26 @@ bool SaveFileAs(int flags)
         DoCancelShutdown();
         return false;
     }
+    SaveFileAsAt(outPath, flags);
+    return true;
+}
+
+bool SaveFileAsRequest(int flags)
+{
+    // Android: ask through the built-in browser, then continue asynchronously.
+    fileBrowser.Open(FileBrowser::Kind::Header, FileBrowser::Mode::Save, "",
+        [flags](const std::string& path) { SaveFileAsAt(path, flags); });
+    return true;
+}
+
+void SaveFileAsAt(const std::string& outPath, int flags)
+{
     auto& tab = fileTabs[activeTab];
     fs::path oldName = u8path(tab.fname);
     fs::path newName = u8path(outPath).replace_extension(".h");
     if (newName == oldName) {
         DoSaveFile(flags);
-        return true;
+        return;
     }
 
     try {
@@ -656,7 +719,7 @@ bool SaveFileAs(int flags)
         messageBox.message = e.what();
         messageBox.buttons = ImRad::Ok;
         messageBox.OpenPopup();
-        return false;
+        return;
     }
 
     if (oldName == "") {
@@ -678,14 +741,15 @@ bool SaveFileAs(int flags)
             DoSaveFile(flags);
             });
     }
-    return true;
 }
 
 bool SaveFile(int flags)
 {
     auto& tab = fileTabs[activeTab];
     if (tab.fname == "") {
-        return SaveFileAs(flags);
+        // The built-in browser is asynchronous, so on Android this returns
+        // before the file name is known; the callback saves afterwards.
+        return HasNativeFileDialogs() ? SaveFileAs(flags) : SaveFileAsRequest(flags);
     }
     else {
         DoSaveFile(flags);
@@ -928,7 +992,7 @@ void LoadStyle()
     reloadStyle = false;
     auto& io = ImGui::GetIO();
     std::string stylePath = rootPath + "/style/";
-    float dpiScale = ImGui_ImplGlfw_GetContentScaleForMonitor(glfwGetPrimaryMonitor()); // Valid on GLFW 3.3+ only
+    float dpiScale = GetContentScale();
 
     //reload ImRAD UI first
     ImGui::GetStyle() = {};
@@ -1426,7 +1490,7 @@ void ToolbarUI()
     ImGui::SameLine();
     if (ImGui::Button(ICON_FA_FOLDER_OPEN) ||
         ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_O, ImGuiInputFlags_RouteGlobal))
-        OpenFile();
+        RequestOpenFile();
     ImGui::SetItemTooltip("%s", "Open File (Ctrl+O)");
 
     ImGui::BeginDisabled(activeTab < 0);
@@ -2080,6 +2144,8 @@ void PropertyUI()
 
 void PopupUI()
 {
+    fileBrowser.Draw();
+
     newFieldPopup.Draw();
 
     tableCols.Draw();
@@ -2249,7 +2315,7 @@ RemoveSelected()
 
 void CheckVersion()
 {
-#ifdef NDEBUG
+#if defined(NDEBUG) && !defined(ANDROID)
     std::string lastRelease;
     try {
         httplib::Headers hs;
@@ -2811,12 +2877,103 @@ void AddINIHandler()
     ImGui::GetCurrentContext()->SettingsHandlers.push_back(ini_handler);
 }
 
+#ifndef ANDROID
 void GLFWContentScaleCallback(GLFWwindow*, float, float)
 {
     //programState = Init;
     reloadStyle = true;
 }
+#endif //!ANDROID
 
+// ---------------------------------------------------------------------------
+// Editor core shared by the desktop (GLFW) and Android (EGL) front ends.
+// The front end owns window/context creation, input pumping and presentation;
+// everything below is renderer- and platform-independent editor logic.
+// ---------------------------------------------------------------------------
+
+void InitEditorCore()
+{
+    ImGui::GetIO().IniFilename = INI_FILE_NAME;
+    AddINIHandler();
+    ImGuiIO& io = ImGui::GetIO();
+    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;     // Enable Keyboard Controls
+    //io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;      // Enable Gamepad Controls
+
+    ctx.dashTexId = ImRad::LoadTextureFromFile(
+        (rootPath + "/style/dash.png").c_str(), false, false, true, true).id;
+
+    GetStyles();
+    programState = (ProgramState)-1;
+    InitStylesWatcher([] { reloadStyle = true; });
+}
+
+// Advances the editor by one frame and draws the UI into the current ImGui
+// frame. Must be called between ImGui::NewFrame() and ImGui::Render().
+// `focused` tells the editor whether its window is in the foreground so it can
+// reload files changed on disk when it regains focus.
+void EditorFrame(bool focused)
+{
+    static bool lastVisible = true;
+
+    //font loading must be called before NewFrame
+    //at the same time font sizes are loaded from INI in NewFrame
+    LoadStyle();
+
+    ImRad::GetUserData().NewFrame();
+
+    if (focused && !lastVisible)
+        ReloadFile();
+    lastVisible = focused;
+
+    DockspaceUI();
+    ToolbarUI();
+    TabsUI();
+    HierarchyUI();
+    ExplorerUI();
+    PropertyUI();
+    PopupUI();
+    Work();
+    Draw(); //last
+}
+
+// Returns true while the editor still has work to do. When it returns false
+// the front end should save the ini state and shut down.
+bool EditorWantsShutdown()
+{
+    return programState == Shutdown && fileTabs.empty();
+}
+
+// Called by the front end before destroying the ImGui context.
+void EditorShutdown()
+{
+    DestroyCursors();
+}
+
+// Prepares the program state machine for the first frame after start-up.
+void EditorBeginFrame()
+{
+    if (programState == -1)
+    {
+        programState = Init;
+    }
+    else if (programState == Init)
+    {
+        programState = Run;
+        reloadStyle = true; //after INI font sizes were loaded
+    }
+}
+
+void EditorRequestShutdown()
+{
+    programState = Shutdown;
+    ctx.mode = UIContext::NormalSelection;
+    //save state before files close
+    ImGui::SaveIniSettingsToDisk(ImGui::GetIO().IniFilename);
+    ImGui::GetIO().IniFilename = nullptr;
+}
+
+#ifndef ANDROID
 #if defined(WIN32) && !defined(__MINGW32__)
 int WINAPI wWinMain(
     HINSTANCE   hInstance,
@@ -2882,61 +3039,27 @@ int main(int argc, const char* argv[])
     ImGui::CreateContext();
     auto& g = *ImGui::GetCurrentContext();
     g.ConfigNavWindowingKeyNext = g.ConfigNavWindowingKeyPrev = ImGuiKey_None; //disable imgui ctrl+tab menu
-    ImGui::GetIO().IniFilename = INI_FILE_NAME;
-    AddINIHandler();
-    ImGuiIO& io = ImGui::GetIO();
-    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;     // Enable Keyboard Controls
-    //io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;      // Enable Gamepad Controls
 
     // Setup Platform/Renderer backends
     ImGui_ImplGlfw_InitForOpenGL(glfwWindow, true);
     ImGui_ImplOpenGL3_Init(glsl_version);
     const ImVec4 clear_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
-    ctx.dashTexId = ImRad::LoadTextureFromFile(
-        (rootPath + "/style/dash.png").c_str(), false, false, true, true).id;
 
     NFD_Init();
-    GetStyles();
-    programState = (ProgramState)-1;
-    bool lastVisible = true;
-    InitStylesWatcher([] { reloadStyle = true; });
+    InitEditorCore();
 
     while (true)
     {
-        if (programState == -1)
-        {
-            programState = Init;
-        }
-        else if (programState == Init)
-        {
-            programState = Run;
-            reloadStyle = true; //after INI font sizes were loaded
-        }
-        else if (programState == Shutdown)
-        {
-            if (fileTabs.empty()) //Work() will close the tabs
-                break;
-        }
-        else if (programState == Run && glfwWindowShouldClose(glfwWindow))
+        EditorBeginFrame();
+        if (EditorWantsShutdown())
+            break;
+        if (programState == Run && glfwWindowShouldClose(glfwWindow))
         {
             if (ImGui::GetTopMostAndVisiblePopupModal())
-            {
                 glfwSetWindowShouldClose(glfwWindow, false);
-            }
             else
-            {
-                programState = Shutdown;
-                ctx.mode = UIContext::NormalSelection;
-                //save state before files close
-                ImGui::SaveIniSettingsToDisk(ImGui::GetIO().IniFilename);
-                ImGui::GetIO().IniFilename = nullptr;
-            }
+                EditorRequestShutdown();
         }
-
-        //font loading must be called before NewFrame
-        //at the same time font sizes are loaded from INI in NewFrame
-        LoadStyle();
 
         // Poll and handle events (inputs, window resize, etc.)
         // You can read the io.WantCaptureMouse, io.WantCaptureKeyboard flags to tell if dear imgui wants to use your inputs.
@@ -2945,28 +3068,12 @@ int main(int argc, const char* argv[])
         // Generally you may always pass all inputs to dear imgui, and hide them from your application based on those two flags.
         glfwPollEvents();
 
-        ImRad::GetUserData().NewFrame();
         // Start the Dear ImGui frame
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
 
-        bool visible = glfwGetWindowAttrib(glfwWindow, GLFW_FOCUSED);
-        if (visible && !lastVisible)
-            ReloadFile();
-        lastVisible = visible;
-
-        DockspaceUI();
-        ToolbarUI();
-        TabsUI();
-        HierarchyUI();
-        ExplorerUI();
-        PropertyUI();
-        PopupUI();
-        Work();
-        Draw(); //last
-
-        //ImGui::ShowDemoWindow();
+        EditorFrame(glfwGetWindowAttrib(glfwWindow, GLFW_FOCUSED));
 
         // Rendering
         ImGui::Render();
@@ -2984,12 +3091,14 @@ int main(int argc, const char* argv[])
 
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
+    EditorShutdown();
     ImGui::DestroyContext();
 
-    DestroyCursors();
     glfwDestroyWindow(glfwWindow);
     glfwTerminate();
 
     return 0;
 }
+
+#endif //!ANDROID
 
