@@ -43,8 +43,22 @@ jobs:
       # gradle-wrapper.properties when pinning is desired.
       - name: Print Gradle distribution checksum
         run: |
-          curl -fsSL https://services.gradle.org/distributions/gradle-8.14.3-bin.zip.sha256 \
-            | tee gradle-sha256.txt
+          SHA=$(curl -fsSL https://services.gradle.org/distributions/gradle-8.14.3-bin.zip.sha256)
+          echo "$SHA" | tee gradle-sha256.txt
+          echo "::notice title=gradle-8.14.3-bin.zip sha256::$SHA"
+
+      - name: Report build facts
+        if: success()
+        run: |
+          APK=$(find android/app/build/outputs/apk/debug -name "*.apk" | head -1)
+          SIZE=$(stat -c%s "$APK")
+          echo "::notice title=APK size::$APK = $SIZE bytes"
+          unzip -o -q "$APK" -d apk-facts
+          for so in apk-facts/lib/*/*.so; do
+            ALIGN=$(readelf -lW "$so" | awk '/LOAD/{print $NF}' | sort -u | tr '\n' ',')
+            echo "::notice title=$so LOAD align::$ALIGN"
+          done
+          echo "::notice title=assets::$(unzip -l "$APK" | grep -c 'assets/style/\|assets/template/') files"
 
       - name: Build debug APK
         working-directory: android
