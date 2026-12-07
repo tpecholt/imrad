@@ -69,6 +69,7 @@ file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/version.h
 # ---------------------------------------------------------------------------
 # src/imrad.cpp contains the editor logic and the desktop main(). main() is
 # guarded by #ifndef ANDROID, so the same translation unit works here.
+# src/*.cpp only: src/app/ is listed explicitly below.
 file(GLOB IMRAD_CORE_SOURCES
     ${SRC_DIR}/*.cpp
 )

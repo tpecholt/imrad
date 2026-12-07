@@ -1,7 +1,9 @@
 project (imrad)
 
-file(GLOB_RECURSE SRC "*.cpp" "*.h")
-
+# The editor core. src/app/ contains the Android front end and platform
+# implementation; it is compiled only by android/app/CMakeLists.txt, so it is
+# excluded from the desktop build.
+file(GLOB SRC "*.cpp" "*.h")
 if (WIN32)
   set(SRC ${SRC} "app.rc")
 endif()
