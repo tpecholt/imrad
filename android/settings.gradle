@@ -1,5 +1,3 @@
-rootProject.name = "imrad"
-
 pluginManagement {
     repositories {
         google()
@@ -15,6 +13,8 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
+
+rootProject.name = "imrad"
 
 // The Android app lives next to the desktop CMake project and reuses its
 // sources directly: there is a single copy of the editor in this repository.
