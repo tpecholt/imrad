@@ -1636,6 +1636,15 @@ Texture LoadTextureFromFile(const std::string& filename, bool linearX, bool line
     // real paths; fall back to the asset manager for files that were not
     // unpacked (e.g. generated code loading a bundled asset by name).
     auto tmp = u8path(filename);
+    // ImGui's own allocator is used for the asset buffer, so the image data is
+    // guaranteed to be valid for the lifetime of this call; stb_image reads it
+    // through stbi_load_from_memory (declared by stb_image.h above).
+    // Note: image.first is IM_ALLOC-allocated and must be freed after use.
+    struct AssetGuard
+    {
+        unsigned char* ptr;
+        ~AssetGuard() { if (ptr) IM_FREE(ptr); }
+    };
     if (imrad_fs::exists(tmp))
     {
         image_data = stbi_load(u8string(tmp).c_str(), &tex.w, &tex.h, NULL, 4);
@@ -1643,7 +1652,10 @@ Texture LoadTextureFromFile(const std::string& filename, bool linearX, bool line
     else
     {
         auto image = GetAndroidAsset(filename.c_str());
-        image_data = stbi_load_from_memory(image.first, image.second, &tex.w, &tex.h, NULL, 4);
+        AssetGuard guard{ (unsigned char*)image.first };
+        image_data = image.first
+            ? stbi_load_from_memory((const stbi_uc*)image.first, image.second, &tex.w, &tex.h, NULL, 4)
+            : nullptr;
     }
 #else
 #ifdef IMRAD_WITH_MINIZIP
