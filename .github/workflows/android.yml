@@ -65,6 +65,17 @@ jobs:
             readelf -lW "$so" | grep LOAD
           done
 
+      # Surface the first real error as a check annotation: artifacts and job
+      # logs can be unavailable to tooling, annotations are always visible.
+      - name: Report build error
+        if: failure()
+        run: |
+          if [ -f gradle.log ]; then
+            grep -n -m1 -A12 -E "What went wrong|FAILURE:" gradle.log || true
+            MSG=$(grep -m1 -A8 -E "What went wrong" gradle.log | tr '\n' ' ' | cut -c1-900)
+            echo "::error title=Gradle build failed::$MSG"
+          fi
+
       - name: Upload build log
         if: always()
         uses: actions/upload-artifact@v4
