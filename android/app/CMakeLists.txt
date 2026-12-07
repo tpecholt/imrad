@@ -78,6 +78,7 @@ add_library(imrad_core STATIC ${IMRAD_CORE_SOURCES})
 target_include_directories(imrad_core PUBLIC
     ${CMAKE_CURRENT_BINARY_DIR}
     ${SRC_DIR}
+    ${ANDROID_NDK}/sources/android/native_app_glue
     ${SRC_DIR}/app
     ${IMGUI_DIR}
     ${FA_DIR}
