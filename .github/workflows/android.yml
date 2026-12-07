@@ -47,6 +47,14 @@ jobs:
           echo "$SHA" | tee gradle-sha256.txt
           echo "::notice title=gradle-8.14.3-bin.zip sha256::$SHA"
 
+      - name: Build debug APK
+        working-directory: android
+        # Tee the output so the build log can be attached as an artifact even
+        # when the job fails (job logs are not always retrievable).
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon --stacktrace :app:assembleDebug 2>&1 | tee ../gradle.log
+
       - name: Report build facts
         if: success()
         run: |
@@ -59,14 +67,6 @@ jobs:
             echo "::notice title=$so LOAD align::$ALIGN"
           done
           echo "::notice title=assets::$(unzip -l "$APK" | grep -c 'assets/style/\|assets/template/') files"
-
-      - name: Build debug APK
-        working-directory: android
-        # Tee the output so the build log can be attached as an artifact even
-        # when the job fails (job logs are not always retrievable).
-        run: |
-          set -o pipefail
-          ./gradlew --no-daemon --stacktrace :app:assembleDebug 2>&1 | tee ../gradle.log
 
       - name: Verify 16 KB page alignment
         run: |
