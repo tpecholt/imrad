@@ -104,12 +104,20 @@ android {
 // the same way cmake/fa.cmake does it for the desktop build.
 def editorAssetsDir = layout.buildDirectory.dir("editorAssets")
 
-def mergeEditorAssets = tasks.register("mergeEditorAssets", Sync) {
+// Copy (not Sync: Sync has no destinationDirectory) plus a clean of the target
+// directory so removed fonts/styles do not linger in the APK.
+def cleanEditorAssets = tasks.register("cleanEditorAssets") {
+    def dir = editorAssetsDir
+    doLast {
+        delete(dir.get().asFile)
+    }
+}
+
+def mergeEditorAssets = tasks.register("mergeEditorAssets", Copy) {
     description "Stages style/ and template/ for packaging into the APK"
-    // Sync has no destinationDirectory property of its own; expose the staged
-    // directory so it can be registered as an asset source below.
+    dependsOn(cleanEditorAssets)
     destinationDirectory.set(editorAssetsDir)
-    into editorAssetsDir
+    into(editorAssetsDir)
     from("${rootDir}/../style") { into "style" }
     from("${rootDir}/../template") { into "template" }
     from("${rootDir}/../3rdparty/fa") {
