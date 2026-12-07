@@ -15,6 +15,10 @@
 #include <string>
 #if defined(IMGUI_IMPL_OPENGL_ES2)
 #include <GLES2/gl2.h>
+#elif defined(ANDROID)
+// imrad.h requires an OpenGL/ES header before IMRAD_H_IMPLEMENTATION when
+// texture loading is enabled; on Android that is GLES 3.
+#include <GLES3/gl3.h>
 #endif
 #ifndef ANDROID
 #include <GLFW/glfw3.h> // Will drag system OpenGL headers
