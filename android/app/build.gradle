@@ -86,21 +86,37 @@ android {
 
     // Ship the editor's runtime data (styles, fonts, templates) as assets so
     // the native side can unpack them into the app's private directory.
-    sourceSets {
-        main {
-            assets.srcDirs += ["${rootDir}/../style", "${rootDir}/../template"]
-        }
-    }
+    //
+    // The APK layout mirrors the installed desktop tree:
+    //   assets/style/...     style INIs, icons and every font from 3rdparty/fa
+    //   assets/template/...  the GLFW/SDL3/Android project templates
 }
 
 // ---------------------------------------------------------------------------
-// Static sources copied from the desktop build
+// Assets: style/ + template/
 // ---------------------------------------------------------------------------
-// Rather than duplicating third-party code in the repository, the Android
-// build lists exactly the files it needs from 3rdparty/. Keep this list in
-// sync with the desktop cmake/ modules.
-def repoRoot = file("${rootDir}/..")
+// The native side unpacks assets/ into the app's private directory and then
+// treats it exactly like the desktop installation tree, so the paths inside
+// the APK must be "style/..." and "template/...".
+//
+// The two source directories live at the repository root, so they are staged
+// into one merged tree first; every font from 3rdparty/fa is added to style/
+// the same way cmake/fa.cmake does it for the desktop build.
+def editorAssetsDir = layout.buildDirectory.dir("editorAssets")
 
-tasks.register("prepareAndroidSources") {
-    description "Assembles the native source tree for the Android build"
+def mergeEditorAssets = tasks.register("mergeEditorAssets", Sync) {
+    description "Stages style/ and template/ for packaging into the APK"
+    into editorAssetsDir
+    from("${rootDir}/../style") { into "style" }
+    from("${rootDir}/../template") { into "template" }
+    from("${rootDir}/../3rdparty/fa") {
+        include "*.ttf"
+        into "style"
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.sources.assets.addGeneratedSourceDirectory(mergeEditorAssets, { it.destinationDir })
+    }
 }

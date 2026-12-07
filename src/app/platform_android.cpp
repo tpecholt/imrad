@@ -9,6 +9,7 @@
 
 #include "platform.h"
 #include "utils.h"
+#include "version_android.h" // IMRAD_ASSETS_VERSION
 
 #include <android/log.h>
 #include <android/asset_manager.h>
@@ -156,10 +157,7 @@ void InitPlatform()
 
     // ASSETS_VERSION is bumped by the build when asset content changes, so an
     // app update refreshes style/template without wiping user projects.
-#ifndef ASSETS_VERSION
-    #define ASSETS_VERSION "1"
-#endif
-    UnpackAssetsOnce(g_RootPath, ASSETS_VERSION);
+    UnpackAssetsOnce(g_RootPath, IMRAD_ASSETS_VERSION);
 
     LOGI("root path: %s", g_RootPath.c_str());
 }

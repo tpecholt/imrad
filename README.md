@@ -13,7 +13,12 @@ ImRAD is a GUI builder for the ImGui library. It generates and parses C++ code w
 Unlike other tools ImRAD can be used for continuous modification of the generated UI. Data binding, events and even manual
 UI code additions are well supported. 
 
-ImRAD runs on Windows, Linux and MacOS. Generated code runs on Windows, Linux, MacOS and Android.
+ImRAD runs on Windows, Linux, MacOS and Android. Generated code runs on Windows, Linux, MacOS and Android.
+
+> **Android build:** this fork also ships the editor itself as an Android app.
+> See [ANDROID.md](./ANDROID.md) for the architecture, the supported Android
+> versions (12 to 16) and the build instructions (`cd android && ./gradlew
+> :app:assembleDebug`).
 
 <hr>
 

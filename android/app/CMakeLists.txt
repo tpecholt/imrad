@@ -80,8 +80,6 @@ target_compile_definitions(imrad_core PUBLIC
     ANDROID
     GLFW_INCLUDE_NONE
     IMRAD_WITH_LOAD_TEXTURE
-    IMRAD_ASSETS_VERSION="1"
-    IMRAD_VERSION_STR="0.10-WIP"
 )
 target_link_libraries(imrad_core PUBLIC
     imgui
