@@ -106,6 +106,9 @@ def editorAssetsDir = layout.buildDirectory.dir("editorAssets")
 
 def mergeEditorAssets = tasks.register("mergeEditorAssets", Sync) {
     description "Stages style/ and template/ for packaging into the APK"
+    // Sync has no destinationDirectory property of its own; expose the staged
+    // directory so it can be registered as an asset source below.
+    destinationDirectory.set(editorAssetsDir)
     into editorAssetsDir
     from("${rootDir}/../style") { into "style" }
     from("${rootDir}/../template") { into "template" }
