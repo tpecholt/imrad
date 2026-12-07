@@ -102,34 +102,49 @@ android {
 // The two source directories live at the repository root, so they are staged
 // into one merged tree first; every font from 3rdparty/fa is added to style/
 // the same way cmake/fa.cmake does it for the desktop build.
-def editorAssetsDir = layout.buildDirectory.dir("editorAssets")
+// Stages style/, template/ and the icon fonts into one asset tree whose
+// layout is exactly what src/app/platform_android.cpp expects after unpacking.
+abstract class StageEditorAssets extends DefaultTask {
+    @InputDirectory
+    abstract DirectoryProperty getStyleDir()
+    @InputDirectory
+    abstract DirectoryProperty getTemplateDir()
+    @InputDirectory
+    abstract DirectoryProperty getFontsDir()
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDir()
 
-// Copy (not Sync: Sync has no destinationDirectory) plus a clean of the target
-// directory so removed fonts/styles do not linger in the APK.
-def cleanEditorAssets = tasks.register("cleanEditorAssets") {
-    def dir = editorAssetsDir
-    doLast {
-        delete(dir.get().asFile)
+    @TaskAction
+    void stage() {
+        def out = outputDir.get().asFile
+        project.delete(out)
+        project.copy {
+            from(styleDir)
+            into(new File(out, "style"))
+        }
+        project.copy {
+            from(templateDir)
+            into(new File(out, "template"))
+        }
+        project.copy {
+            from(fontsDir) {
+                include "*.ttf"
+            }
+            into(new File(out, "style"))
+        }
     }
 }
 
-def mergeEditorAssets = tasks.register("mergeEditorAssets", Copy) {
+def mergeEditorAssets = tasks.register("mergeEditorAssets", StageEditorAssets) {
     description "Stages style/ and template/ for packaging into the APK"
-    dependsOn(cleanEditorAssets)
-    destinationDirectory.set(editorAssetsDir)
-    into(editorAssetsDir)
-    from("${rootDir}/../style") { into "style" }
-    from("${rootDir}/../template") { into "template" }
-    from("${rootDir}/../3rdparty/fa") {
-        include "*.ttf"
-        into "style"
-    }
+    styleDir.set(file("${rootDir}/../style"))
+    templateDir.set(file("${rootDir}/../template"))
+    fontsDir.set(file("${rootDir}/../3rdparty/fa"))
+    outputDir.set(layout.buildDirectory.dir("editorAssets"))
 }
 
 androidComponents {
     onVariants(selector().all()) { variant ->
-        // The task must expose a DirectoryProperty, not the plain File in
-        // destinationDir; destinationDirectory is the Gradle 8+ property.
-        variant.sources.assets.addGeneratedSourceDirectory(mergeEditorAssets, { it.destinationDirectory })
+        variant.sources.assets.addGeneratedSourceDirectory(mergeEditorAssets, { it.outputDir })
     }
 }
