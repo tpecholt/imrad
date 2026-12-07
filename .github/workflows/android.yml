@@ -38,6 +38,13 @@ jobs:
             "cmake;3.22.1" \
             "ndk;27.3.13750724"
 
+      # The wrapper is intentionally not pinned to a checksum in the
+      # repository; print the official one so it can be added to
+      # gradle-wrapper.properties when pinning is desired.
+      - name: Print Gradle distribution checksum
+        run: |
+          curl -fsSL https://services.gradle.org/distributions/gradle-8.14.3-bin.zip.sha256
+
       - name: Build debug APK
         working-directory: android
         run: ./gradlew --no-daemon :app:assembleDebug
